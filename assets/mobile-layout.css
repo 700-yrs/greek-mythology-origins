@@ -1,0 +1,32 @@
+/* Mobile layout editor V1 — desktop untouched */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+body > .viewport > .stage {padding:24px 16px max(33px,env(safe-area-inset-bottom));gap:8px;}
+.viewport>.stage{background-image:linear-gradient(rgba(233,230,225,.56),rgba(233,230,225,.56)),url("mobile-background.webp")!important;background-repeat:no-repeat!important;background-size:105% 105%;background-position:center 48%;}
+.viewport>.stage>.figure{height:352px!important;flex:0 0 auto;overflow:visible;}
+.viewport>.stage>.figure>img{transform:translate(var(--mx,0px),var(--my,0px)) scale(var(--ms,1))!important;transform-origin:center bottom;}
+.viewport>.stage>.figure>img[src$="/zeus.webp"]{--mx:0px;--my:11px;--ms:1;}
+.viewport>.stage>.figure>img[src$="/hera.webp"]{--mx:0px;--my:11px;--ms:1.03;}
+.viewport>.stage>.figure>img[src$="/poseidon.webp"]{--mx:-31px;--my:5px;--ms:1;}
+.viewport>.stage>.figure>img[src$="/hades.webp"]{--mx:0px;--my:11px;--ms:1.09;}
+.viewport>.stage>.figure>img[src$="/demeter.webp"]{--mx:0px;--my:11px;--ms:1.01;}
+.viewport>.stage>.figure>img[src$="/athena.webp"]{--mx:0px;--my:11px;--ms:1.08;}
+.viewport>.stage>.figure>img[src$="/ares.webp"]{--mx:0px;--my:11px;--ms:1.06;}
+.viewport>.stage>.figure>img[src$="/apollo.webp"]{--mx:0px;--my:11px;--ms:1.03;}
+.viewport>.stage>.figure>img[src$="/artemis.webp"]{--mx:0px;--my:11px;--ms:1.05;}
+.viewport>.stage>.figure>img[src$="/aphrodite.webp"]{--mx:0px;--my:11px;--ms:1.17;}
+.viewport>.stage>.figure>img[src$="/hephaestus.webp"]{--mx:0px;--my:11px;--ms:0.99;}
+.viewport>.stage>.figure>img[src$="/hermes.webp"]{--mx:0px;--my:11px;--ms:1.09;}
+.viewport>.stage>.figure>img[src$="/dionysus.webp"]{--mx:-66px;--my:10px;--ms:1.11;}
+.viewport>.stage>.title-area{margin-top:13px;padding:17px 10px;}
+.stage>.title-area h1{font-size:32px;letter-spacing:2px;}
+.stage>.title-area .latin{font-size:20px;}
+.stage>.title-area .domains{font-size:15px;}
+.viewport>.stage>.intro{padding:10px 10px;font-size:15px;line-height:1.6;}
+.viewport>.stage>.wheel{grid-template-columns:44px minmax(0,1fr) 44px; }
+.stage>.wheel #nodes{gap:8px;}
+.stage>.wheel .wheel-node{width:min(35px,calc((100vw - 160px) / 5.5))!important;height:min(35px,calc((100vw - 160px) / 5.5))!important;}
+.stage>.wheel .wheel-node.active{width:min(51px,calc((100vw - 160px) / 4.5))!important;height:min(51px,calc((100vw - 160px) / 4.5))!important;box-shadow:none;border:0;}
+.stage>.wheel .arrow{width:44px;height:44px;}
+.stage>.wheel .counter{display:none;}
+.viewport>.stage>.help{display:block;}
+}

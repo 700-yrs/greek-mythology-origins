@@ -1,0 +1,236 @@
+{
+  "zeus": {
+    "desktop": {
+      "scale": 214,
+      "x": -124,
+      "y": 0,
+      "key": 0.48,
+      "edge": 0.23,
+      "spill": 1
+    },
+    "mobile": {
+      "scale": 151,
+      "x": -12,
+      "y": -53,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "hera": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "poseidon": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "hades": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "demeter": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "athena": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "ares": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "apollo": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "artemis": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "aphrodite": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "hephaestus": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "hermes": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  },
+  "dionysus": {
+    "desktop": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    },
+    "mobile": {
+      "scale": 100,
+      "x": 0,
+      "y": 0,
+      "key": 0.01,
+      "edge": 0.25,
+      "spill": 0.74
+    }
+  }
+}

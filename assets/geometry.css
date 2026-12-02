@@ -35,3 +35,6 @@
 /* V064: shared QR sizing */
 #entryNotice .scroll-content .qr,.entry-preview .scroll-content .qr{display:block;width:min(var(--qrSize,200px),48vw,100%);height:auto;aspect-ratio:1;object-fit:contain;margin:var(--qrTop,10px) auto var(--qrBottom,10px);background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;image-rendering:pixelated}
 #extra{width:100%;text-align:center}#extra[hidden]{display:none!important}.entry-preview .scroll-wrap{max-width:90%}
+
+/* Entry shade only: independent mobile value. */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){#entryNotice{background:rgba(0,0,0,var(--shadeMobile,var(--shade)))!important}}

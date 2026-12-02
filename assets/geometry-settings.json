@@ -5,6 +5,7 @@
       "gold": "#c9ae83",
       "ink": "#f0e8da",
       "shade": 85,
+      "shadeMobile": null,
       "duration": 900,
       "width": 900,
       "height": 540,
@@ -30,7 +31,8 @@
     "entry": {
       "gold": "#c9ae83",
       "ink": "#f0e8da",
-      "shade": 85,
+      "shade": 89,
+      "shadeMobile": 80,
       "duration": 900,
       "width": 890,
       "height": 640,
@@ -57,6 +59,7 @@
       "gold": "#c9ae83",
       "ink": "#f0e8da",
       "shade": 85,
+      "shadeMobile": null,
       "duration": 900,
       "width": 900,
       "height": 540,
@@ -78,6 +81,10 @@
       "entryCopy": "用手機掃描 QR Code，開啟神祇的 AR 動畫。",
       "arTitle": "喚醒十三主神",
       "arCopy": "開啟相機，對準電腦上的神祇立繪。"
+    },
+    "start": {
+      "shade": 38,
+      "shadeMobile": 38
     }
   }
 }

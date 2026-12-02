@@ -1,0 +1,78 @@
+/* V070: desktop layout unchanged; reflow on narrow or portrait displays. */
+@media (max-width: 1023px) and (orientation: portrait), (max-width: 767px) {
+ html,body{height:auto;min-height:100%;overflow-x:hidden}body{overflow-y:auto}
+ .viewport{display:block;width:100%;height:auto;min-height:100dvh;overflow:visible}
+ .viewport>.stage{transform:none!important;width:100%;height:auto;min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding:16px 16px 90px;gap:12px;background:#e9e6e1}
+ .stage>.background{object-fit:cover;object-position:center;opacity:.42}
+ .stage>.tone{inset:0;height:100%;opacity:.4}
+ .stage>.figure{position:relative;left:auto!important;bottom:auto!important;width:100%!important;height:clamp(260px,48dvh,560px)!important;max-width:640px;order:0;touch-action:pan-y}
+ .stage>.title-area{position:relative;left:auto!important;top:auto!important;width:100%;max-width:640px;order:1;color:#403a34;background:#29343de8;padding:18px 10px;color:#fff}
+ .title-area .crest{font-size:14px;margin-bottom:8px}.title-area h1{font-size:clamp(32px,7vw,52px)}.latin{font-size:clamp(21px,5vw,32px);margin-bottom:8px}.domains{font-size:clamp(14px,3.5vw,20px)}.gold-line{width:min(75%,275px);margin:12px auto 0}
+ .stage>.intro{position:relative;left:auto!important;top:auto!important;width:100%;max-width:640px;order:2;margin:0;padding:16px 10px;background:#f5eee3e8;font-size:clamp(16px,3.8vw,22px);line-height:1.8;overflow-wrap:anywhere}
+ .stage>.wheel{position:relative;left:auto!important;right:auto!important;top:auto!important;width:100%!important;max-width:640px;height:auto!important;order:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;padding:10px 0 28px}
+ .wheel>svg{display:none}.wheel #nodes{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;grid-column:2;grid-row:1}
+ .wheel .wheel-node{position:relative;left:auto!important;top:auto!important;transform:none;width:clamp(30px,9vw,56px)!important;height:clamp(30px,9vw,56px)!important;flex:none;transition:none}
+ .wheel .wheel-node.active{width:clamp(40px,12vw,72px)!important;height:clamp(40px,12vw,72px)!important;box-shadow:0 0 0 2px #d4a35b;border-width:2px}
+ .wheel .wheel-node:nth-child(1),.wheel .wheel-node:nth-child(7){display:none}
+ .wheel .arrow{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:44px;height:44px;background:#29343d;font-size:0;grid-row:1}.wheel .arrow.up{grid-column:1}.wheel .arrow.down{grid-column:3}.wheel .arrow.up::after{content:'‹';font-size:32px}.wheel .arrow.down::after{content:'›';font-size:32px}
+ .wheel .counter{bottom:0;right:0;left:0;text-align:center}.stage>.help{position:relative;left:auto;bottom:auto;order:4;font-size:13px;color:#55493b}.help{font-size:0!important}.help::after{content:'左右滑動立繪／點擊頭像切換';font-size:13px}
+ .intro-replay{bottom:max(12px,env(safe-area-inset-bottom));right:12px}
+ .intro-video{object-fit:contain!important}
+}
+@media(max-width:360px){.wheel #nodes{gap:3px}.wheel .wheel-node{width:29px!important;height:29px!important}.wheel .wheel-node.active{width:38px!important;height:38px!important}}
+@media(max-width:767px),(max-height:550px){
+ #introChoice,#entryNotice,#welcome.scroll-gate{padding:12px!important;place-items:start center;overscroll-behavior:contain}
+ #introChoice .scroll-wrap,#entryNotice .scroll-wrap,#welcome .scroll-wrap{margin:auto;min-height:0;padding:36px 0;width:100%;max-width:var(--width)}
+ .scroll-wrap .scroll-content h1,.scroll-wrap .scroll-content h2,#introChoice .scroll-content h2{font-size:clamp(22px,6vw,var(--heading));overflow-wrap:anywhere}
+ .scroll-wrap .geo-sound-actions{flex-wrap:wrap;gap:4px}.scroll-wrap .geo-sound-actions button{white-space:normal;min-height:44px}
+ #entryNotice .scroll-content .qr{width:min(var(--qrSize,200px),48vw,100%)}
+ .intro-video{object-fit:contain!important}
+}
+@media(max-height:550px) and (orientation:landscape){.intro-screen.is-ready .intro-center{max-height:100dvh;overflow:auto;padding:12px}.intro-screen.is-ready .intro-center h1{font-size:30px;margin:8px 0}.intro-screen.is-ready #introStart{padding:8px 18px}.intro-screen.is-ready #introManualPlay{margin:8px auto}}
+
+/* V071: keep mobile controls in separate, non-overlapping rows. */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+ body > .intro-replay {position:relative; inset:auto; display:block; width:max-content; max-width:calc(100% - 32px); margin:12px 16px 12px auto; min-height:44px;}
+ body > .intro-replay[hidden]{display:none!important}
+ body > .viewport > .stage{padding-bottom:24px;}
+ body:has(> #camera) > header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding: max(10px,env(safe-area-inset-top)) 12px 10px;align-items:center;}
+ body:has(> #camera) > header > a{grid-column:1;grid-row:1;white-space:nowrap;}
+ body:has(> #camera) > header > span{grid-column:2 / 4;grid-row:1;text-align:right;min-width:0;white-space:normal;overflow-wrap:normal;font-size:clamp(10px,3vw,13px);line-height:1.3;}
+ body:has(> #camera) > header > button{grid-row:2;min-width:0;width:100%;padding:8px 3px;min-height:44px;white-space:normal;line-height:1.25;}
+ body:has(> #camera) > header > #studioToggle{grid-column:1;}
+ body:has(> #camera) > header > #sound{grid-column:2;}
+ body:has(> #camera) > header > #stop{grid-column:3;}
+ body:has(> #camera) > header > #studioToggle[hidden] + #sound{grid-column:1 / 3;}
+}
+
+/* Mobile-only: fixed display area and optical centering. Desktop untouched. */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+ .viewport>.stage>.figure { flex:0 0 auto; height:clamp(260px,48dvh,560px)!important; min-height:0; margin:0; }
+ .stage>.figure>img { width:100%; height:100%; object-fit:contain; object-position:center bottom; }
+ .stage>.figure>img[src$="/dionysus.webp"] { transform:translateX(-21.9%); }
+ .viewport>.stage>.title-area { flex:0 0 auto; margin:0; }
+}
+
+/* Mobile-only spacing; retain figure geometry and optical offsets. */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+ body > .viewport > .stage {padding: 24px 16px max(20px,env(safe-area-inset-bottom));gap:8px;}
+ .viewport>.stage>.title-area {margin-top:12px;padding:10px 10px 12px;}
+ .title-area .crest {margin-bottom:4px;}
+ .title-area h1 {line-height:1.25;}
+ .title-area .latin {margin-bottom:4px;}
+ .title-area .gold-line {margin:8px auto 0;}
+ .viewport>.stage>.intro {padding:10px 10px;line-height:1.6;}
+ .viewport>.stage>.wheel {padding:6px 0 0;row-gap:4px;flex:0 0 auto;}
+ .wheel .counter {position:static;grid-column:1 / -1;grid-row:2;line-height:1.4;}
+ .viewport>.stage>.help {margin:0;line-height:1.4;text-align:center;}
+ .viewport>.stage>.help::after {content:'左右滑動立繪／點擊圖騰切換';}
+}
+
+/* Mobile background only: one continuous portrait composition. */
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+ .viewport {background-image:none;}
+ .viewport::before {background-image:none;}
+ .viewport>.stage {--mobile-bg:url("mobile-background.webp"); background-image:var(--mobile-bg)!important; background-repeat:no-repeat!important; background-size:100% 100%; background-position:center; }
+ .viewport>.stage>.background {display:none!important;}
+ .viewport>.stage>.tone {inset:6.5% 0 auto;height:58.7%;}
+}
