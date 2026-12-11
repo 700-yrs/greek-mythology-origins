@@ -1,1 +1,30 @@
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#211c1b;color:#f4e1bd;font:16px system-ui,sans-serif;overflow:hidden}#camera{position:fixed;inset:0;overflow:hidden}header,footer{position:fixed;z-index:10;left:0;right:0;padding:16px;background:#211c1bd9}header{top:0;padding-top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}footer{bottom:0;text-align:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}a{color:inherit}button{font:inherit;color:#211c1b;background:#e9d0a1;border:1px solid #b89a65;padding:12px 20px;cursor:pointer}button:disabled{opacity:.5}#welcome{position:fixed;z-index:5;inset:20% 20px auto;text-align:center}h1{font-family:serif;font-size:clamp(30px,8vw,52px)}#guide{position:fixed;z-index:4;inset:22% 12%;border:1px dashed #fff8;pointer-events:none;border-radius:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#211c1b;color:#f4e1bd;font:calc(16px * var(--reading-scale, 1)) system-ui,sans-serif;overflow:hidden}#camera{position:fixed;inset:0;overflow:hidden}header,footer{position:fixed;z-index:10;left:0;right:0;padding:16px;background:#211c1bd9}header{top:0;padding-top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:calc(12px * var(--reading-scale, 1))}footer{bottom:0;text-align:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}a{color:inherit}button{font:inherit;color:#211c1b;background:#e9d0a1;border:1px solid #b89a65;padding:12px 20px;cursor:pointer}button:disabled{opacity:.5}#welcome{position:fixed;z-index:5;inset:20% 20px auto;text-align:center}h1{font-family:serif;font-size:calc(clamp(30px,8vw,52px) * var(--reading-scale, 1))}#guide{position:fixed;z-index:4;inset:22% 12%;border:1px dashed #fff8;pointer-events:none;border-radius:12px}
+
+/* V0.8.2: keep camera controls and settings above the AR renderer. */
+#camera{z-index:0}
+body>header{z-index:100;pointer-events:auto}
+body>footer{z-index:100}
+#studio{position:fixed!important;top:auto!important;left:auto!important;right:12px!important;bottom:var(--panel-bottom,calc(70px + env(safe-area-inset-bottom,0px)))!important;width:min(340px,calc(100% - 24px));max-height:60vh;max-height:60dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:110!important;pointer-events:auto!important;background:#211c1bf5;color:#f4e1bd;border:1px solid #b89a65;border-radius:8px;padding:16px;box-shadow:0 6px 24px #0008;touch-action:pan-y}
+#studio[hidden]{display:none!important}
+#studio:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important}
+#studio strong{display:block;font-size:calc(17px * var(--reading-scale, 1))}
+#studio p{font-size:calc(13px * var(--reading-scale, 1));line-height:1.5}
+#studio label{display:block;margin:12px 0;font-size:calc(14px * var(--reading-scale, 1))}
+#studio output{float:right;font-variant-numeric:tabular-nums}
+#studio input[type=range]{display:block;width:100%;margin:8px 0;accent-color:#c9ae83;touch-action:pan-x}
+#studio button{margin:4px 4px 0 0;padding:10px 12px}
+#studioToggle{touch-action:manipulation}
+@media(max-width:767px){#studio{left:12px!important;right:12px!important;width:auto;max-height:55vh;max-height:55dvh}}
+
+/* V0.8.2.1: stable pause/resume button */
+#stop{min-width:6em;touch-action:manipulation;white-space:nowrap}
+
+/* V0.8.6.4.5: isolate AR controls from gallery layout. */
+body>#camera{z-index:0!important;pointer-events:none!important}
+body>#camera canvas,body>#camera video{pointer-events:none!important}
+body>header{z-index:100!important;pointer-events:auto!important}
+body>header>#studioToggle{position:relative;pointer-events:auto!important;touch-action:manipulation}
+body>#studio.viewer-panel:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important;z-index:110!important;max-height:min(60dvh,var(--viewer-max-height,60dvh))!important}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+ body:has(> #camera)>header>.museum-help-ar{grid-row:3;grid-column:1 / -1}
+}
