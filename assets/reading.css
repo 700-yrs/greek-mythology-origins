@@ -1,0 +1,57 @@
+/* V08633 shared reading controls */
+:root{--reading-scale:1}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* V086332: quiet, out-of-flow reading selector. */
+.reading-size{position:fixed;z-index:2147483000;top:calc(8px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));left:auto;bottom:auto;transform:none;display:flex;gap:0;padding:0;background:transparent!important;border:0!important;border-radius:0;max-width:calc(100% - 24px);font-family:system-ui,sans-serif;box-sizing:border-box;}
+.reading-size[hidden]{display:none!important}
+.reading-size button,#museumGuide .reading-size button,#museumHelp .reading-size button{appearance:none!important;display:grid!important;place-items:center!important;position:relative!important;min-width:44px!important;min-height:44px!important;width:auto!important;height:auto!important;padding:4px 5px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:rgba(201,174,131,.65)!important;font:500 12px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;text-shadow:0 1px 2px #191613!important;box-shadow:none!important;cursor:pointer;}
+.reading-size button[aria-pressed=true],#museumGuide .reading-size button[aria-pressed=true],#museumHelp .reading-size button[aria-pressed=true]{background:transparent!important;color:#c9ae83!important;}
+.reading-size button[aria-pressed=true]::after{content:"";position:absolute;bottom:8px;left:25%;right:25%;height:1px;background:currentColor;}
+.reading-size button:hover,.reading-size button:focus-visible{color:#f0e8da!important;}
+.reading-size button:focus:not(:focus-visible){outline:none!important}.reading-size button:focus-visible{outline:1px solid #c9ae83!important;outline-offset:-3px!important;}
+#museumGuide>.reading-size{position:absolute;z-index:20;}
+/* Legacy AR help is a compact modal, so keep its selector within the modal. */
+#museumHelp>.reading-size{position:relative;top:auto;right:auto;margin:0 40px 4px auto;width:max-content;max-width:100%;flex-wrap:wrap;justify-content:flex-end;}
+#museumGuide p,#museumHelp p,.scroll-content p,#status,#studio p{line-height:1.7!important;text-align:center!important;line-break:strict;word-break:normal;overflow-wrap:break-word;text-wrap:pretty;margin-block:.8em}
+#museumGuide h2,#museumHelp h2,.scroll-content h1,.scroll-content h2{line-height:1.3!important;text-wrap:balance;line-break:strict}
+#museumGuide .mg-panel,#museumHelp{overflow:auto;overscroll-behavior:contain}#museumGuide .mg-tag,#museumGuide .mg-callout{max-width:95vw;white-space:normal;line-break:strict;text-wrap:balance}
+#intro.intro{line-height:1.8!important;line-break:strict;word-break:normal;overflow-wrap:break-word;text-wrap:pretty;white-space:pre-line}
+.title-area h1,.title-area .latin,.title-area .domains{text-wrap:balance;line-break:strict;overflow-wrap:break-word}
+.scroll-content button,#museumGuide button:not(.mg-collapse),#museumHelp button,body.reading-ar header button{white-space:normal;line-break:strict;overflow-wrap:break-word;min-height:44px}
+body.reading-ar>header{padding-top:max(16px,env(safe-area-inset-top,0px));flex-wrap:wrap;max-height:45dvh;overflow:auto}body.reading-ar>header span{min-width:100px}body.reading-ar>footer{max-height:25dvh;overflow:auto;line-height:1.7;text-wrap:pretty}
+body.reading-ar #studio{max-height:40dvh}body.reading-ar #welcome{overflow:auto}
+@media (min-width:1024px), (min-width:768px) and (orientation:landscape){#intro.intro{max-height:290px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.title-area{max-height:365px;overflow:auto;overscroll-behavior:contain}}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){body:not(.reading-ar)>.viewport>.stage{padding-bottom:env(safe-area-inset-bottom,0px)!important}#intro.intro,.title-area{height:auto!important;max-height:none!important;overflow:visible!important;flex-shrink:0}#museumGuide[data-page=topic] .mg-panel{text-align:center!important}#museumGuide[data-page=topic] .mg-panel p{text-align:center!important}.gallery-controls button{height:auto!important;min-height:44px;white-space:normal!important}}
+
+/* V086331: intro state takes precedence over reading layout. */
+#introScreen #introChoice[hidden],#introScreen:not(.is-choosing) #introChoice,#introScreen #entryNotice[hidden],#introScreen[hidden],#welcome[hidden],#entryQRPanel[hidden]{display:none!important}
+body:has(#introScreen.is-playing:not([hidden])) > .reading-size{display:none!important}
+
+
+
+/* V086334: fixed-size A glyphs, independent of reading scale. */
+.reading-size button[data-size="90"],#museumGuide .reading-size button[data-size="90"],#museumHelp .reading-size button[data-size="90"]{font-size:12px!important;line-height:1!important;}
+.reading-size button[data-size="100"],#museumGuide .reading-size button[data-size="100"],#museumHelp .reading-size button[data-size="100"]{font-size:16px!important;line-height:1!important;}
+.reading-size button[data-size="120"],#museumGuide .reading-size button[data-size="120"],#museumHelp .reading-size button[data-size="120"]{font-size:20px!important;line-height:1!important;}
+.reading-size button[data-size="140"],#museumGuide .reading-size button[data-size="140"],#museumHelp .reading-size button[data-size="140"]{font-size:24px!important;line-height:1!important;}
+
+.reading-size{gap:0}.reading-size button{min-width:44px!important;padding:0!important}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){.reading-size{top:env(safe-area-inset-top,0px);right:8px}}
+
+/* V086336: compact expandable reading control */
+.reading-size{width:44px;max-width:none;display:block;}
+.reading-size .reading-toggle,#museumGuide .reading-size .reading-toggle{width:44px!important;height:44px!important;background:rgba(41,53,61,.65)!important;border:1px solid #c9ae83!important;border-radius:5px!important;color:#c9ae83!important;font:500 18px/1 system-ui,sans-serif!important;text-shadow:none!important;}
+.reading-size .reading-options{position:absolute;top:calc(100% + 6px);right:0;display:flex;background:#29353d;border:1px solid #c9ae83;border-radius:5px;padding:2px;}
+.reading-size .reading-options[hidden]{display:none!important}
+#museumGuide>.reading-size{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:2147483000;}
+
+/* V0864: gallery reading selector shares the side toolbar. */
+#galleryControls>.reading-size{position:fixed;top:auto;left:auto;right:var(--gallery-right-x,12px);bottom:calc(12px + var(--gallery-button-height,40px) + 8px);width:var(--gallery-button-width,112px);z-index:951;order:2}
+#galleryControls .reading-toggle,#museumGuide .reading-size .reading-toggle{width:100%!important;height:var(--gallery-button-height,40px)!important;min-height:40px!important;min-width:0!important;background:#29353d!important;font:calc(13px * var(--reading-scale,1))/1.2 'Microsoft JhengHei',sans-serif!important;white-space:normal!important;border-radius:4px!important}
+.reading-size .reading-options{top:auto;bottom:calc(100% + 6px);width:100%;box-sizing:border-box;flex-direction:column}
+#museumGuide>.reading-size{width:88px;top:8px;right:12px}
+#museumGuide>.reading-size .reading-options{top:calc(100% + 6px);bottom:auto}
+#galleryControls[data-gutter-fallback=true]>.reading-size{position:relative;inset:auto;flex:1 1 0;width:auto;min-width:0}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+#galleryControls>.reading-size{position:relative;inset:auto;width:100%;min-width:0;grid-column:2;grid-row:1}
+#galleryControls .reading-toggle{height:100%!important;min-height:44px!important}
+}

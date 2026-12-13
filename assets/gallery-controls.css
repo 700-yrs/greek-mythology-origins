@@ -1,0 +1,64 @@
+#galleryControls{display:contents}
+#galleryControls[hidden]{display:none!important}
+body.v0861-entering #galleryControls{visibility:hidden;pointer-events:none}
+#galleryControls>button{position:fixed;z-index:950;box-sizing:border-box;width:132px;height:40px;min-height:40px;margin:0;padding:4px 6px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:calc(13px * var(--reading-scale, 1))/1.2 'Microsoft JhengHei',sans-serif;border:1px solid #c9ae83;border-radius:4px;background:#29353d;color:#c9ae83;cursor:pointer;box-shadow:none}
+#galleryControls>button[hidden]{display:none!important}
+#galleryControls>.museum-help-gallery{left:15px;right:auto;top:auto;bottom:14px}
+#galleryControls>#galleryAR{left:15px;right:auto;top:auto;bottom:62px;background:#c9ae83;color:#30271d;border-color:#dfc69d}
+#galleryControls>#introReplay{right:15px;left:auto;top:auto;bottom:14px}
+#galleryControls>button:focus-visible{outline:2px solid #c9ae83;outline-offset:2px}
+.stage .wheel .wheel-node,.stage .wheel .wheel-node.active{border:1.5px solid #a29b90!important;border-radius:50%;background:#f5e9d5!important;opacity:1!important;box-shadow:none!important;filter:none!important;overflow:visible}
+.stage .wheel .wheel-node.active{border-color:#987746!important;border-width:2px!important}
+.stage .wheel .wheel-node.active::after{content:none!important}
+.stage .wheel .wheel-node img{display:block;width:100%;height:100%;object-fit:contain;clip-path:circle(45% at 50% 50%);transform:scale(1.11112);opacity:1!important;filter:saturate(.38)!important;transition:filter .3s}
+.stage .wheel .wheel-node.active img{filter:none!important}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+ #galleryControls{display:grid;position:relative;z-index:950;order:5;width:100%;flex:0 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:640px;margin:12px auto 0}
+ #galleryControls>button,#galleryControls>#introReplay,#galleryControls>#galleryAR,#galleryControls>.museum-help-gallery{position:static!important;inset:auto!important;width:100%;min-width:0;height:44px;min-height:44px;margin:0!important;padding:3px 2px;font-size:calc(clamp(10px,3.2vw,13px) * var(--reading-scale, 1));white-space:normal;line-height:1.2}
+ .stage>.wheel .arrow{align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;padding:0;line-height:1;transform:none;margin:0}
+ .stage>.wheel .arrow::after{content:"";display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;transform:none;background-repeat:no-repeat;background-position:center;background-size:16px 20px}
+ .stage>.wheel .arrow.up::after{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath d='M11 4L5 10L11 16' fill='none' stroke='%23d5aa71' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+ .stage>.wheel .arrow.down::after{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20'%3E%3Cpath d='M5 4L11 10L5 16' fill='none' stroke='%23d5aa71' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+ .stage>.wheel #nodes{align-self:center}
+}
+
+/* V0.8.6.2.2: soft gold halo on the selected icon only. */
+.stage .wheel .wheel-node.active{box-shadow:0 0 7px 2px rgba(255,227,166,.75),0 0 14px 4px rgba(213,171,114,.45)!important}
+
+/* V086337: stable viewport toolbar dimensions, independent of text scale. */
+@media (min-width:1024px), (min-width:768px) and (orientation:landscape){
+ #galleryControls>button{position:fixed!important;box-sizing:border-box!important;width:132px!important;min-width:132px!important;max-width:none!important;height:40px!important;min-height:40px!important;padding:4px 6px!important;margin:0!important;transform:none!important;zoom:1!important;font-size:calc(13px * var(--reading-scale,1))!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;text-wrap:balance;}
+ #galleryControls>.museum-help-gallery{left:12px!important;right:auto!important;top:auto!important;bottom:12px!important;}
+ #galleryControls>#galleryAR{left:12px!important;right:auto!important;top:auto!important;bottom:60px!important;}
+ #galleryControls>#introReplay{right:12px!important;left:auto!important;top:auto!important;bottom:12px!important;}
+ html[data-reading-size="140"] #galleryControls>button{width:156px!important;min-width:156px!important;}
+}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+ #galleryControls{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;}
+ #galleryControls>button{width:100%!important;min-width:0!important;height:auto!important;min-height:44px!important;white-space:normal!important;text-wrap:balance;}
+}
+
+/* V086339: center controls in the side gutters; use a bottom row if too narrow. */
+@media (min-width:1024px), (min-width:768px) and (orientation:landscape){
+ #galleryControls>button,html[data-reading-size="140"] #galleryControls>button{width:var(--gallery-button-width,112px)!important;min-width:0!important;max-width:none!important;height:var(--gallery-button-height,40px)!important;min-height:40px!important;padding:4px!important;overflow-wrap:normal!important;}
+ #galleryControls>.museum-help-gallery,#galleryControls>#galleryAR{left:var(--gallery-left-x,12px)!important;}
+ #galleryControls>#introReplay{right:var(--gallery-right-x,12px)!important;}
+ #galleryControls>#galleryAR{bottom:calc(12px + var(--gallery-button-height,40px) + 8px)!important;}
+ #galleryControls>.museum-help-gallery,#galleryControls>#introReplay{bottom:12px!important;}
+ #galleryControls[data-gutter-fallback="true"]{display:flex;position:fixed;left:50%;bottom:8px;transform:translateX(-50%);gap:6px;z-index:950;max-width:calc(100vw - 16px);}
+ #galleryControls[data-gutter-fallback="true"]>button{position:static!important;inset:auto!important;width:auto!important;flex:1 1 0;min-width:0!important;white-space:normal!important;}
+ #galleryControls[data-gutter-fallback="true"]>#galleryAR{order:1;}
+ #galleryControls[data-gutter-fallback="true"]>#introReplay{order:2;}
+ body:has(#galleryControls[data-gutter-fallback="true"]) .stage>.help{bottom:72px;}
+}
+
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+#galleryControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#galleryControls>#galleryAR{grid-column:1;grid-row:1}
+#galleryControls>.museum-help-gallery{grid-column:1;grid-row:2}
+#galleryControls>#introReplay{grid-column:2;grid-row:2}
+}
+
+#galleryControls[data-gutter-fallback=true]>.museum-help-gallery{order:0}
+#galleryControls[data-gutter-fallback=true]>#galleryAR{order:1}
+#galleryControls[data-gutter-fallback=true]>#introReplay{order:3}

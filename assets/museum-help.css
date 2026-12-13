@@ -1,1 +1,94 @@
-#museumHelp{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:90dvh;overflow:auto;box-sizing:border-box;background:#29353d;color:#f5efe3;border:1px solid #b99b68;padding:20px;border-radius:8px;z-index:2147483647;font:16px/1.5 'Microsoft JhengHei',sans-serif;text-align:center}#museumHelp::backdrop{background:#000b}#museumHelp h2{font-size:22px;margin:0 0 8px;color:#e0bd83}#museumHelp h3{margin:10px 0 4px}#museumHelp p{margin:6px 0}#museumHelp img{width:100%;height:190px;object-fit:contain;background:#f2ebdd;border-radius:4px}#museumHelp button,.museum-help-button{font:inherit;cursor:pointer;background:#29353d;color:#f5efe3;border:1px solid #b99b68;border-radius:5px;padding:7px 12px}#museumHelp button:disabled{opacity:.4;cursor:default}#museumHelp .mh-nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}#museumHelp .mh-close{float:right;padding:2px 9px}#museumHelp .mh-tip{font-size:13px;color:#e0bd83}.museum-help-gallery{position:fixed;bottom:32px;left:12px;z-index:900;font-size:13px}.museum-help-entry{display:block;margin:8px auto}.museum-help-ar{font-size:12px}@media(max-width:1023px) and (orientation:portrait){.museum-help-gallery{top:8px;right:8px;bottom:auto;left:auto}}
+#museumHelp{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:90dvh;overflow:auto;box-sizing:border-box;background:#29353d;color:#f5efe3;border:1px solid #b99b68;padding:20px;border-radius:8px;z-index:2147483647;font:calc(16px * var(--reading-scale, 1))/1.5 'Microsoft JhengHei',sans-serif;text-align:center}#museumHelp::backdrop{background:#000b}#museumHelp h2{font-size:calc(22px * var(--reading-scale, 1));margin:0 0 8px;color:#e0bd83}#museumHelp h3{margin:10px 0 4px}#museumHelp p{margin:6px 0}#museumHelp img{width:100%;height:190px;object-fit:contain;background:#f2ebdd;border-radius:4px}#museumHelp button,.museum-help-button{font:inherit;cursor:pointer;background:#29353d;color:#f5efe3;border:1px solid #b99b68;border-radius:5px;padding:7px 12px}#museumHelp button:disabled{opacity:.4;cursor:default}#museumHelp .mh-nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}#museumHelp .mh-close{float:right;padding:2px 9px}#museumHelp .mh-tip{font-size:calc(13px * var(--reading-scale, 1));color:#e0bd83}.museum-help-gallery{position:fixed;bottom:32px;left:12px;z-index:900;font-size:calc(13px * var(--reading-scale, 1))}.museum-help-entry{display:block;margin:8px auto}.museum-help-ar{font-size:calc(12px * var(--reading-scale, 1))}@media(max-width:1023px) and (orientation:portrait){.museum-help-gallery{top:8px;right:8px;bottom:auto;left:auto}}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px) {
+ .museum-help-gallery{top:max(8px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:auto;left:auto;}
+ #museumHelp{max-height:85vh;max-height:85dvh;}
+}
+
+/* V0.8.5 main gallery only */
+#museumGuide{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:transparent;color:#f0e8da;overflow:hidden;font:calc(16px * var(--reading-scale, 1))/1.55 'Noto Serif TC','Microsoft JhengHei',serif}
+#museumGuide::backdrop{background:transparent}
+#museumGuide .mg-shade{position:absolute;inset:0;background:rgba(0,0,0,.8)}
+#museumGuide .mg-spot{position:absolute;border:1px solid #c9ae83;box-shadow:0 0 0 200vmax rgba(0,0,0,.8);pointer-events:none}
+#museumGuide [hidden]{display:none!important}
+#museumGuide .mg-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;background:#211c18;border:1px solid #c9ae83;padding:18px;text-align:center;box-sizing:border-box}
+#museumGuide small{color:#c9ae83;letter-spacing:.12em;font-size:calc(11px * var(--reading-scale, 1))}
+#museumGuide h2{font-size:calc(clamp(21px,5vw,28px) * var(--reading-scale, 1));margin:8px 0 12px;color:#f0e8da}
+#museumGuide p{margin:8px 0 12px}
+#museumGuide button{display:block;width:100%;min-height:44px;margin:8px 0;padding:8px 12px;border:1px solid #8e7958;background:transparent;color:#f0e8da;font:inherit;cursor:pointer}
+#museumGuide button.mg-gold{background:#c9ae83;color:#30271d;border-color:#dfc69d}
+#museumGuide button:focus-visible{outline:2px solid #f0e8da;outline-offset:2px}
+#museumGuide .mg-qr{display:block;width:min(200px,65vw);height:auto;margin:12px auto}
+.museum-help-gallery[hidden]{display:none!important}
+.figure .mg-demo{pointer-events:none}
+.figure .mg-demo :disabled{opacity:1}
+
+/* V0.8.6.1: scoped entry transition and welcome */
+#introScreen.v0861-fade{opacity:0;transition:opacity .6s ease;pointer-events:none}
+#museumGuide[data-page="welcome"] .mg-shade{background:rgba(0,0,0,.85)}
+#museumGuide[data-page="welcome"],#museumGuide[data-page="ar"]{animation:mgEnter .4s ease both}
+@keyframes mgEnter{from{opacity:0}to{opacity:1}}
+#museumGuide .mg-panel.mg-scroll{background:transparent;border:0;width:min(520px,calc(100% - 24px));padding:40px clamp(20px,6vw,48px);color:#c9ae83;isolation:isolate}
+#museumGuide .mg-scroll .geo-rod,#museumGuide .mg-scroll .geo-arcs{animation:none;pointer-events:none}
+#museumGuide .mg-scroll .geo-arcs{opacity:.55;z-index:-1}
+#museumGuide .mg-scroll p{color:#f0e8da}
+#museumGuide .mg-ar-recommend{border:1px solid #c9ae83;padding:10px 14px;margin:12px 0}
+#museumGuide .mg-ar-recommend h3{margin:4px 0;color:#c9ae83;font-size:calc(18px * var(--reading-scale, 1))}
+#museumGuide .mg-ar-recommend .mg-note{font-size:calc(12px * var(--reading-scale, 1));color:#b8aa95;margin:4px 0}
+#museumGuide button.mg-link{border:0;color:#f0e8da}
+#museumGuide .mg-scroll .mg-qr{background:white;padding:8px;box-sizing:content-box;width:min(180px,48vw)}
+@media(max-height:650px){#museumGuide .mg-panel.mg-scroll{padding-top:32px;padding-bottom:32px}#museumGuide .mg-scroll p{margin:5px 0;font-size:calc(14px * var(--reading-scale, 1))}#museumGuide .mg-scroll h2{margin:4px 0 8px}}
+@media(prefers-reduced-motion:reduce){#introScreen.v0861-fade{transition:none}#museumGuide[data-page]{animation:none}}
+
+body.v0861-entering .museum-help-gallery{visibility:hidden}
+
+#museumGuide .mg-topic-links{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:4px} #museumGuide .mg-topic-links button{width:auto;min-height:44px;margin:0;padding:4px 8px;border:0;background:transparent;color:#c9ae83;font-size:calc(13px * var(--reading-scale, 1))} #museumGuide .mg-topic-links button+button{position:relative} #museumGuide .mg-topic-links button+button::before{content:"";position:absolute;left:-6px;top:30%;height:40%;border-left:1px solid #79664c}
+
+/* V0.8.6.3 */
+#museumGuide .mg-overlay,#museumGuide .mg-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#museumGuide .mg-tag,#museumGuide .mg-hint{position:absolute;white-space:nowrap;background:#c9ae83;color:#30271d;font:calc(12px * var(--reading-scale, 1))/1.35 'Microsoft JhengHei',sans-serif;padding:4px 8px;box-sizing:border-box}
+#museumGuide .mg-hint{background:#211c18;color:#f0e8da;border:1px solid #c9ae83;font-size:calc(11px * var(--reading-scale, 1));max-width:95%;white-space:normal}
+#museumGuide .mg-dots{display:flex;justify-content:center;gap:7px;margin:10px 0}#museumGuide .mg-dots span{width:7px;height:7px;border-radius:50%;background:#655b4d}#museumGuide .mg-dots .active{background:#c9ae83}
+#museumGuide .mg-topic-links{gap:4px;flex-wrap:wrap}#museumGuide .mg-topic-links button{padding:4px 6px;font-size:calc(12px * var(--reading-scale, 1))}#museumGuide .mg-topic-links button+button::before{left:-2px}
+#museumGuide .mg-collapse{position:absolute;right:10px;top:5px;width:44px;min-height:44px;margin:0;border:0;color:#c9ae83;font-size:calc(22px * var(--reading-scale, 1))}
+#museumGuide .mg-collapsed .mg-content,#museumGuide .mg-collapsed small{display:none}#museumGuide .mg-collapsed h2{margin:0}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){body.mg-teaching{padding-bottom:55dvh}#museumGuide[data-page="topic"] .mg-panel{padding:12px 14px max(12px,env(safe-area-inset-bottom));text-align:left;border-width:1px 0 0}#museumGuide[data-page="topic"] h2{padding-right:40px;font-size:calc(20px * var(--reading-scale, 1))}#museumGuide[data-page="topic"] p{font-size:calc(14px * var(--reading-scale, 1));margin:6px 0}#museumGuide[data-page="topic"] small{font-size:calc(10px * var(--reading-scale, 1))}#museumGuide[data-page="topic"] .mg-collapsed{min-height:52px}#museumGuide .mg-topic-links button{min-height:44px}}
+
+/* V08632: guide-only annotations */
+#museumGuide .mg-callout{position:absolute;color:#f0e8da;background:#211c18;padding:2px 5px;font:calc(13px * var(--reading-scale, 1))/1.4 'Microsoft JhengHei',sans-serif;white-space:nowrap;}
+#museumGuide .mg-operation{position:absolute;display:flex;align-items:center;gap:6px;background:#211c18;color:#c9ae83;padding:5px 8px;border:1px solid #c9ae83;font:calc(12px * var(--reading-scale, 1))/1.4 'Microsoft JhengHei',sans-serif;max-width:95%;box-sizing:border-box;}
+body.mg-teaching .figure .motion-bar{outline:none!important;box-shadow:none!important;border:1px solid #c9ae83!important;}
+@media(max-width:767px){#museumGuide .mg-callout{font-size:calc(11px * var(--reading-scale, 1));padding:2px 3px}}
+
+#museumGuide[data-page="ar"] .mg-shade{background:rgba(0,0,0,.85)}
+#museumGuide[data-page="ar"] .mg-panel.mg-scroll{width:min(760px,calc(100% - 24px))}
+#museumGuide .mg-ar-layout{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);align-items:center;gap:24px;margin:16px auto}
+#museumGuide .mg-ar-code{color:#f0e8da;font-size:calc(14px * var(--reading-scale,1));overflow-wrap:anywhere}
+#museumGuide .mg-ar-code svg{display:block;width:100%;height:auto;background:white}
+#museumGuide .mg-ar-steps{display:grid;gap:14px;text-align:left}
+#museumGuide .mg-ar-steps section{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center}
+#museumGuide .mg-ar-steps svg{width:30px;height:30px;color:#c9ae83}
+#museumGuide .mg-ar-steps h3{font-size:calc(16px * var(--reading-scale,1));margin:0;color:#c9ae83}
+#museumGuide .mg-ar-steps p{text-align:left!important;font-size:calc(14px * var(--reading-scale,1));margin:4px 0}
+@media(max-width:767px){#museumGuide .mg-ar-layout{grid-template-columns:minmax(0,1fr);gap:16px}#museumGuide .mg-ar-code{width:min(180px,100%);margin:auto}}
+
+/* V0.8.6.4.1 — AR only; keep rods outside the scrollable content */
+#museumGuide[data-page="ar"] .mg-panel.mg-scroll{width:min(820px,calc(100% - 24px));max-height:calc(100% - 24px);padding:42px clamp(30px,6vw,68px);display:flex;flex-direction:column;overflow:hidden;--stroke:1.5}
+#museumGuide[data-page="ar"] .mg-panel > small,#museumGuide[data-page="ar"] .mg-panel > h2{flex:none}
+#museumGuide[data-page="ar"] .mg-content{min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;z-index:1;padding:4px 5px 8px}
+#museumGuide[data-page="ar"] .geo-arcs{opacity:.18;inset:36px 0;width:100%;height:calc(100% - 72px);clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,8% 0,8% 100%,92% 100%,92% 0,8% 0)}
+#museumGuide[data-page="ar"] .mg-ar-code{width:min(220px,100%);margin:auto;overflow-wrap:normal}
+#museumGuide[data-page="ar"] .mg-ar-qr-image{display:block;width:100%;height:auto;background:transparent;padding:0;border:0;box-sizing:border-box;image-rendering:pixelated}
+#museumGuide[data-page="ar"] .mg-ar-steps p{overflow-wrap:normal;word-break:normal;line-break:strict}
+#museumGuide[data-page="ar"] .mg-nowrap{white-space:nowrap}
+#museumGuide[data-page="ar"] button.mg-ar-return{width:min(220px,100%);margin:16px auto 4px}
+#museumGuide[data-page="ar"] button:focus-visible{outline:2px solid #c9ae83;outline-offset:2px}
+@media (max-width:1023px) and (orientation:portrait), (max-width:767px){
+#museumGuide[data-page="ar"] .mg-panel.mg-scroll{padding:36px 24px}
+#museumGuide[data-page="ar"] .mg-ar-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+#museumGuide[data-page="ar"] .mg-ar-code{width:min(180px,100%)}
+}
+
+/* V0.8.6.4.4: transparent QR, desktop optical alignment */
+@media (min-width:1024px), (min-width:768px) and (orientation:landscape){
+#museumGuide[data-page="ar"] .mg-ar-code{align-self:center;transform:translateY(-8px)}
+}
