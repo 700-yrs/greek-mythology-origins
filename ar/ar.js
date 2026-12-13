@@ -100,7 +100,7 @@ async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)ret
  worldPoint.set(e.g.x+cfg.x+(studio?0:viewer.x),e.g.y+cfg.y+(studio?0:viewer.y),.015+cfg.depth*k).applyMatrix4(e.anchor.group.matrixWorld);
  const size=(rawScale.x+rawScale.y+rawScale.z)/3;
  if(!e.poseReady){e.stable.position.copy(worldPoint);e.stable.scale.setScalar(size);e.poseReady=true;}
- else {const a=1-Math.exp(-dt/100);e.stable.position.lerp(worldPoint,a);e.stable.scale.lerp(rawScale.setScalar(size),a);}
+ else {const a=1-Math.exp(-dt/100);e.stable.position.lerp(worldPoint,1-Math.exp(-dt/180));e.stable.scale.lerp(rawScale.setScalar(size),a);}
  e.lastFrame=now;
  ar.camera.getWorldQuaternion(camQuat);e.stable.quaternion.copy(camQuat);
  }else{e.poseReady=false;}
