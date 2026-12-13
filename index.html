@@ -61,7 +61,7 @@
 /* V9: 播放時完全移除遮罩；結束後僅使用輕微暗色漸層以保留標題可讀性 */
 .intro-screen.is-playing::after{background:transparent!important;opacity:0!important}
 .intro-screen.is-playing::before{opacity:0!important}
-.intro-screen.is-ready::after{background:linear-gradient(180deg,rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)))),rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)) * .6052631579)) 48%,rgba(20,15,12,min(1,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1.1052631579))))!important}
+.intro-screen.is-ready::after{background:linear-gradient(180deg,rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)))),rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1)) 48%,rgba(20,15,12,min(1,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1.1052631579))))!important}
 @media (max-width:1023px) and (orientation:portrait), (max-width:767px){.intro-screen.is-ready::after{--start-shade:var(--start-shade-mobile,.38)}}
 </style><style id="intro-v10-cover">
 /* V10: cover fills the entire viewport; contain is optional in the editor. */
