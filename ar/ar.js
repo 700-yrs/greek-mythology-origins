@@ -1,5 +1,5 @@
 import {tutorial} from "./ar-tutorial.js?v=0873";
-const $=id=>document.getElementById(id); let statusTimer;let diagnostic="等待掃描";let targetTotal=0;const status=(t,brief=false)=>{clearTimeout(statusTimer);const el=$('status');el.style.opacity='1';el.textContent=(targetTotal?'V09032｜'+targetTotal+' 目標｜'+diagnostic+'｜':'')+t;if(brief&&!targetTotal)statusTimer=setTimeout(()=>{el.style.opacity='0'},2000);};
+const $=id=>document.getElementById(id); let statusTimer;const status=(t,brief=false)=>{clearTimeout(statusTimer);const el=$('status');el.style.opacity='1';el.textContent=t;if(brief)statusTimer=setTimeout(()=>{el.style.opacity='0'},2000);};
 const defaults={"scale": 1.51, "x": 0, "y": 0, "depth": 0.23, "tilt": 0, "key": 0.01, "edge": 0.25, "spill": 0.74, "loop": true, "safeMin": 0.95, "safeMax": 0.95};let cfg={...defaults};let configs={},selectedKey="zeus",syncStudio=()=>{};const studio=new URLSearchParams(location.search).has('studio');let sound=true, animationPaused=false;let viewer={size:1,x:0,y:0};
 let rawPos,rawQuat,rawScale;let worldPoint,camQuat;let ar,THREE,running=false,busy=false,active=null,entries=[];
 let ready=false, initFailed=false, preferredSound=true, fadeTimer;
@@ -15,20 +15,20 @@ async function init(){try{
  cfg=configs.zeus;if(studio)setupStudio(gods);else setupViewer();
 
  if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('請使用 HTTPS 網址及 Safari 或 Chrome');
- const targetUrl=GreekAssets.url('./targets/gods.mind');
+ const targetUrl=new URL(GreekAssets.url('./targets/gods.mind'));targetUrl.searchParams.set('rev','09033');
  const targetResponse=await fetch(targetUrl,{cache:'no-store'});if(!targetResponse.ok)throw Error('辨識檔讀取失敗');
  const bytes=new Uint8Array(await targetResponse.arrayBuffer());
  // MindAR v2 MessagePack map: v, dataList. Read array header without decoding feature payload.
  const marker=[168,100,97,116,97,76,105,115,116];let offset=-1;
  for(let i=0;i<Math.min(64,bytes.length-marker.length);i++){if(marker.every((v,j)=>bytes[i+j]===v)){offset=i+marker.length;break;}}
  if(offset<0)throw Error('辨識檔格式無效');const tag=bytes[offset];const view=new DataView(bytes.buffer);const targetCount=(tag&240)===144?tag&15:tag===220?view.getUint16(offset+1):tag===221?view.getUint32(offset+1):0;
- targetTotal=targetCount;if(![1,13].includes(targetCount))throw Error('辨識檔須包含 1 或 13 個目標');
+ if(![1,13].includes(targetCount))throw Error('辨識檔須包含 1 或 13 個目標');
  const r=await fetch('./targets/gods.mind',{method:'HEAD'});if(!r.ok||(r.headers.get('content-type')||'').includes('text/html'))throw Error('尚未編譯 targets/gods.mind，請依 README 操作');
  THREE=await import('three');rawPos=new THREE.Vector3();rawQuat=new THREE.Quaternion();rawScale=new THREE.Vector3();worldPoint=new THREE.Vector3();camQuat=new THREE.Quaternion();const {MindARThree}=await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js');
- ar=new MindARThree({container:$('camera'),imageTargetSrc:targetUrl,maxTrack:1,warmupTolerance:5,missTolerance:5,uiLoading:'no',uiScanning:'no',uiError:'no'});
+ ar=new MindARThree({container:$('camera'),imageTargetSrc:targetUrl.href,maxTrack:1,warmupTolerance:5,missTolerance:5,uiLoading:'no',uiScanning:'no',uiError:'no'});
  for(const g of gods.filter(g=>g.index<targetCount)){const anchor=ar.addAnchor(g.index),pivot=new THREE.Group();pivot.position.set(g.x,g.y,0.015);const stable=new THREE.Group();stable.visible=false;stable.add(pivot);ar.scene.add(stable);const entry={g,anchor,pivot,stable,mesh:null,found:false,t:0,lostAt:null,poseReady:false,lastFrame:0,pendingQuat:new THREE.Quaternion(),pendingCount:0};entries.push(entry);
- anchor.onTargetFound=()=>{if(!running)return;diagnostic=g.index+" · "+g.name;const now=performance.now(),lost=entry.lostAt,changed=active!==entry; if(changed){if(active)resetEntry(active);resetEntry(entry);active=entry;selectedKey=g.key;cfg=configs[g.key];syncStudio();animationPaused=false;}entry.found=true;entry.lostAt=null;entry.poseReady=false;entry.pendingCount=0;if(changed)entry.t=now;const replay=entry.ended&&lost!==null&&now-lost>=1000&&!teaching&&!entry.guideLost;entry.guideLost=false;$('guide').hidden=true;if(replay){restart(entry);return;}syncPause();if(entry.ended)status('動畫播放完畢');else if(animationPaused)status('動畫已暫停');else status(changed?'已辨識：'+g.name:'已恢復辨識',true);ensureAsset(entry);};
- anchor.onTargetLost=()=>{if(!running||!entry.found)return;if(active===entry)diagnostic="失去 "+g.index+" · "+g.name;entry.found=false;entry.lostAt=performance.now();entry.guideLost=teaching;entry.video?.pause();syncPause();status('請重新對準神祇立繪');};
+ anchor.onTargetFound=()=>{if(!running)return;const now=performance.now(),lost=entry.lostAt,changed=active!==entry; if(changed){if(active)resetEntry(active);resetEntry(entry);active=entry;selectedKey=g.key;cfg=configs[g.key];syncStudio();animationPaused=false;}entry.found=true;entry.lostAt=null;entry.poseReady=false;entry.pendingCount=0;if(changed)entry.t=now;const replay=entry.ended&&lost!==null&&now-lost>=1000&&!teaching&&!entry.guideLost;entry.guideLost=false;$('guide').hidden=true;if(replay){restart(entry);return;}syncPause();if(entry.ended)status('動畫播放完畢');else if(animationPaused)status('動畫已暫停');else status(changed?'已辨識：'+g.name:'已恢復辨識',true);ensureAsset(entry);};
+ anchor.onTargetLost=()=>{if(!running||!entry.found)return;entry.found=false;entry.lostAt=performance.now();entry.guideLost=teaching;entry.video?.pause();syncPause();status('請重新對準神祇立繪');};
  }
  ready=true;entryState('開始 AR 體驗');status('準備完成');
  }catch(e){status(e.message);initFailed=true;entryState('重新載入',false,!isSecureContext?'請使用 HTTPS 網址開啟 AR 體驗。':!navigator.mediaDevices?.getUserMedia?'此瀏覽器不支援相機，請使用 Safari 或 Chrome。':'辨識系統載入失敗，請確認網路連線後重新載入。');}}
@@ -89,7 +89,7 @@ gl_FragColor=vec4(c,a*fade);
 }`});
  const h=e.g.h*1.20,w=h*v.videoWidth/v.videoHeight;e.mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);e.mesh.position.y=h*0.40;e.pivot.add(e.mesh);e.t=performance.now();
  })();try{await e.loading}finally{e.loading=null;}}
-async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)return;busy=true;entryState('正在啟動相機…',true);syncSound();status('正在啟動相機…');try{await ar.start();running=true;animationPaused=false;syncPause();entryMode(false);$('welcome').classList.add('ar-leaving');fadeTimer=setTimeout(()=>{$('welcome').hidden=true;$('welcome').classList.remove('ar-leaving');},matchMedia('(prefers-reduced-motion: reduce)').matches?0:400);$('stop').hidden=false;$('sound').hidden=false;if(!studio)$('studioToggle').hidden=false;$('guide').hidden=!!active;status(active?'辨識成功：'+active.g.name:'請對準神祇立繪');ar.renderer.setAnimationLoop(()=>{const now=performance.now();const e=active;if(e){
+async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)return;busy=true;entryState('正在啟動相機…',true);syncSound();status('正在啟動相機…');try{running=true;await ar.start();animationPaused=false;syncPause();entryMode(false);$('welcome').classList.add('ar-leaving');fadeTimer=setTimeout(()=>{$('welcome').hidden=true;$('welcome').classList.remove('ar-leaving');},matchMedia('(prefers-reduced-motion: reduce)').matches?0:400);$('stop').hidden=false;$('sound').hidden=false;if(!studio)$('studioToggle').hidden=false;$('guide').hidden=!!active;status(active?'辨識成功：'+active.g.name:'請對準神祇立繪');ar.renderer.setAnimationLoop(()=>{const now=performance.now();const e=active;if(e){
  if(!e.found&&e.lostAt!==null&&now-e.lostAt>=180){e.stable.visible=false;e.poseReady=false;e.video?.pause();$('guide').hidden=false;}
  else {
  if(e.found&&e.anchor.group.visible){
@@ -107,7 +107,7 @@ async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)ret
  }
  e.stable.visible=e.found&&e.anchor.group.visible&&e.poseReady&&!!e.mesh&&(!e.ended||now-e.fadeOut<400);
  if(e.mesh){const t=Math.max(0,Math.min(1,(now-e.t)/1300)),k=1-Math.pow(1-t,3);e.pivot.position.set(0,0,0);e.pivot.rotation.set(0,0,0);e.pivot.scale.setScalar(cfg.scale*(1+.12*k));if(e.stable.visible){safeSize(e);if(!studio)e.pivot.scale.multiplyScalar(viewer.size);}for(const n of ['key','edge','spill'])e.mesh.material.uniforms[n].value=cfg[n];e.mesh.material.uniforms.fade.value=e.ended?Math.max(0,(e.endOpacity??1)*(1-(now-e.fadeOut)/400)):e.fadeIn==null?0:Math.min(1,(now-e.fadeIn)/400);}
- }}ar.renderer.render(ar.scene,ar.camera);});}catch(e){try{ar.stop()}catch{}status('相機啟動失敗：'+e.message);entryMode(true);entryState('重新嘗試',false,cameraError(e));}finally{busy=false;if(document.hidden)stop();}}
+ }}ar.renderer.render(ar.scene,ar.camera);});}catch(e){running=false;active=null;for(const entry of entries)resetEntry(entry);try{ar.stop()}catch{}status('相機啟動失敗：'+e.message);entryMode(true);entryState('重新嘗試',false,cameraError(e));}finally{busy=false;if(document.hidden)stop();}}
 function stop(){if(!running)return;lesson.close(false);running=false;animationPaused=false;syncPause();active=null;ar.renderer.setAnimationLoop(null);try{ar.stop()}catch{}for(const e of entries){resetEntry(e);e.anchor.group.visible=false;} clearTimeout(fadeTimer);$('welcome').classList.remove('ar-leaving');$('welcome').hidden=false;entryMode(true);$('stop').hidden=true;$('sound').hidden=true;if(!studio)$('studioToggle').hidden=true;$('studioToggle').setAttribute('aria-expanded','false');$('studio').hidden=true;sound=preferredSound;syncSound();for(const e of entries)if(e.video)e.video.muted=true;$('guide').hidden=true;entryState('開始 AR 體驗');status('相機已停止');}
 $('sound').onclick=()=>{if(teaching)return;sound=!sound;rememberSound();syncSound();if(active?.video){active.video.muted=!sound;if(canPlay(active)&&active.video.paused)play(active);}};
 function setupViewer(){
