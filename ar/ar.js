@@ -15,13 +15,21 @@ async function init(){try{
  cfg=configs.zeus;if(studio)setupStudio(gods);else setupViewer();
 
  if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('請使用 HTTPS 網址及 Safari 或 Chrome');
- const manifest=await fetch('./targets/compiled-targets.json',{cache:'no-store'});const targetCount=manifest.ok?Number((await manifest.json()).count):1;
+ const targetUrl=new URL('./targets/gods.mind',document.baseURI);targetUrl.searchParams.set('_recognition',Date.now().toString(36));const targetHref=targetUrl.href;
+ const targetResponse=await fetch(targetHref,{cache:'no-store'});if(!targetResponse.ok)throw Error('辨識檔讀取失敗');
+ const bytes=new Uint8Array(await targetResponse.arrayBuffer());
+ // MindAR v2 MessagePack map: v, dataList. Read array header without decoding feature payload.
+ const marker=[168,100,97,116,97,76,105,115,116];let offset=-1;
+ for(let i=0;i<Math.min(64,bytes.length-marker.length);i++){if(marker.every((v,j)=>bytes[i+j]===v)){offset=i+marker.length;break;}}
+ if(offset<0)throw Error('辨識檔格式無效');const tag=bytes[offset];const view=new DataView(bytes.buffer);const targetCount=(tag&240)===144?tag&15:tag===220?view.getUint16(offset+1):tag===221?view.getUint32(offset+1):0;
+ $('recognitionInfo').textContent='辨識目標：'+targetCount+' 個｜等待掃描';
+ if(![1,13].includes(targetCount))throw Error('辨識檔須包含 1 或 13 個目標');
  const r=await fetch('./targets/gods.mind',{method:'HEAD'});if(!r.ok||(r.headers.get('content-type')||'').includes('text/html'))throw Error('尚未編譯 targets/gods.mind，請依 README 操作');
  THREE=await import('three');rawPos=new THREE.Vector3();rawQuat=new THREE.Quaternion();rawScale=new THREE.Vector3();worldPoint=new THREE.Vector3();camQuat=new THREE.Quaternion();const {MindARThree}=await import('https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js');
- ar=new MindARThree({container:$('camera'),imageTargetSrc:'./targets/gods.mind',maxTrack:1,warmupTolerance:5,missTolerance:5,uiLoading:'no',uiScanning:'no',uiError:'no'});
+ ar=new MindARThree({container:$('camera'),imageTargetSrc:targetHref,maxTrack:1,warmupTolerance:5,missTolerance:5,uiLoading:'no',uiScanning:'no',uiError:'no'});
  for(const g of gods.filter(g=>g.index<targetCount)){const anchor=ar.addAnchor(g.index),pivot=new THREE.Group();pivot.position.set(g.x,g.y,0.015);const stable=new THREE.Group();stable.visible=false;stable.add(pivot);ar.scene.add(stable);const entry={g,anchor,pivot,stable,mesh:null,found:false,t:0,lostAt:null,poseReady:false,lastFrame:0,pendingQuat:new THREE.Quaternion(),pendingCount:0};entries.push(entry);
- anchor.onTargetFound=()=>{if(!running)return;const now=performance.now(),lost=entry.lostAt,changed=active!==entry; if(changed){if(active)resetEntry(active);resetEntry(entry);active=entry;selectedKey=g.key;cfg=configs[g.key];syncStudio();animationPaused=false;}entry.found=true;entry.lostAt=null;entry.poseReady=false;entry.pendingCount=0;if(changed)entry.t=now;const replay=entry.ended&&lost!==null&&now-lost>=1000&&!teaching&&!entry.guideLost;entry.guideLost=false;$('guide').hidden=true;if(replay){restart(entry);return;}syncPause();if(entry.ended)status('動畫播放完畢');else if(animationPaused)status('動畫已暫停');else status(changed?'已辨識：'+g.name:'已恢復辨識',true);ensureAsset(entry);};
- anchor.onTargetLost=()=>{if(!running||!entry.found)return;entry.found=false;entry.lostAt=performance.now();entry.guideLost=teaching;entry.video?.pause();syncPause();status('請重新對準神祇立繪');};
+ anchor.onTargetFound=()=>{if(!running)return;$('recognitionInfo').textContent='辨識目標：'+targetCount+' 個｜'+g.index+' · '+g.name;const now=performance.now(),lost=entry.lostAt,changed=active!==entry; if(changed){if(active)resetEntry(active);resetEntry(entry);active=entry;selectedKey=g.key;cfg=configs[g.key];syncStudio();animationPaused=false;}entry.found=true;entry.lostAt=null;entry.poseReady=false;entry.pendingCount=0;if(changed)entry.t=now;const replay=entry.ended&&lost!==null&&now-lost>=1000&&!teaching&&!entry.guideLost;entry.guideLost=false;$('guide').hidden=true;if(replay){restart(entry);return;}syncPause();if(entry.ended)status('動畫播放完畢');else if(animationPaused)status('動畫已暫停');else status(changed?'已辨識：'+g.name:'已恢復辨識',true);ensureAsset(entry);};
+ anchor.onTargetLost=()=>{if(!running||!entry.found)return;if(active===entry)$('recognitionInfo').textContent='辨識目標：'+targetCount+' 個｜已失去 '+g.index+' · '+g.name;entry.found=false;entry.lostAt=performance.now();entry.guideLost=teaching;entry.video?.pause();syncPause();status('請重新對準神祇立繪');};
  }
  ready=true;entryState('開始 AR 體驗');status('準備完成');
  }catch(e){status(e.message);initFailed=true;entryState('重新載入',false,!isSecureContext?'請使用 HTTPS 網址開啟 AR 體驗。':!navigator.mediaDevices?.getUserMedia?'此瀏覽器不支援相機，請使用 Safari 或 Chrome。':'辨識系統載入失敗，請確認網路連線後重新載入。');}}
