@@ -83,8 +83,8 @@
       "arCopy": "開啟相機，對準電腦上的神祇立繪。"
     },
     "start": {
-      "shade": 60,
-      "shadeMobile": 60
+      "shade": 85,
+      "shadeMobile": 85
     }
   }
 }
