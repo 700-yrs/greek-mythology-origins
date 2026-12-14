@@ -61,7 +61,7 @@
 /* V9: 播放時完全移除遮罩；結束後僅使用輕微暗色漸層以保留標題可讀性 */
 .intro-screen.is-playing::after{background:transparent!important;opacity:0!important}
 .intro-screen.is-playing::before{opacity:0!important}
-.intro-screen.is-ready::after{background:linear-gradient(180deg,rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)))),rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)) * .6052631579)) 48%,rgba(20,15,12,min(1,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1.1052631579))))!important}
+.intro-screen.is-ready::after{background:linear-gradient(180deg,rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)))),rgba(20,15,12,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1)) 48%,rgba(20,15,12,min(1,calc(var(--start-shade,var(--start-shade-desktop,.38)) * 1.1052631579))))!important}
 @media (max-width:1023px) and (orientation:portrait), (max-width:767px){.intro-screen.is-ready::after{--start-shade:var(--start-shade-mobile,.38)}}
 </style><style id="intro-v10-cover">
 /* V10: cover fills the entire viewport; contain is optional in the editor. */
@@ -156,7 +156,7 @@ function render(){const g=gods[active];document.getElementById('god-name').textC
  nodes.innerHTML='';for(let offset=-3;offset<=3;offset++){const i=(active+offset+13)%13, god=gods[i];const t=offset*Math.PI/6;const x=260-188*Math.cos(t),y=405+310*Math.sin(t);const btn=document.createElement('button');btn.type='button';btn.className='wheel-node'+(offset===0?' active':'');btn.style.left=x+'px';btn.style.top=y+'px';const size=offset===0?80:offset===-3||offset===3?47:54;btn.style.width=size+'px';btn.style.height=size+'px';btn.setAttribute('aria-label','選擇'+god.name);btn.setAttribute('aria-current',offset===0?'true':'false');btn.innerHTML=`<img src="assets/icons/${god.key}.png" alt=""><span class="tip">${god.name}</span>`;btn.addEventListener('click',()=>select(i));nodes.appendChild(btn)}}
 function select(i){if(i===active)return;active=(i+13)%13;render()}function step(n){select(active+n)}document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);document.querySelector('.wheel').addEventListener('wheel',e=>{e.preventDefault();if(locked)return;locked=true;step(e.deltaY>0?1:-1);setTimeout(()=>locked=false,420)},{passive:false});addEventListener('keydown',e=>{if(document.activeElement?.closest('.reading-size,#intro')||document.querySelector('#museumGuide[open]')||document.querySelector('.viewport').inert)return;if(e.target.closest?.('input,button,select,textarea'))return;if(e.key==='ArrowUp'||e.key==='ArrowLeft')step(-1);if(e.key==='ArrowDown'||e.key==='ArrowRight')step(1)});render();
 </script>
-<script id="embedded-layout-data" type="application/json">{"global":{"titleX":805,"titleY":182,"introX":849,"introY":547,"wheelX":1395,"wheelY":78,"wheelW":275,"wheelH":810,"arcRX":205,"arcRY":307,"arcCX":260,"arcCY":405,"angle":19,"avatar":54,"focus":87},"figures":{"athena":{"x":229,"bottom":105,"width":327,"height":806},"ares":{"x":124,"bottom":105,"width":489,"height":663},"apollo":{"x":246,"bottom":105,"width":308,"height":641},"artemis":{"x":29,"bottom":105,"width":687,"height":798},"aphrodite":{"x":22,"bottom":105,"width":731,"height":743},"demeter":{"x":195,"bottom":105,"width":394,"height":760},"hades":{"x":86,"bottom":106,"width":706,"height":760},"poseidon":{"x":73,"bottom":105,"width":524,"height":760},"hera":{"x":206,"bottom":105,"width":352,"height":760},"zeus":{"x":163,"bottom":105,"width":572,"height":705},"dionysus":{"x":-49,"bottom":106,"width":673,"height":743},"hermes":{"x":90,"bottom":106,"width":529,"height":760},"hephaestus":{"x":111,"bottom":81,"width":635,"height":760}},"godData":{}}</script>
+<script id="embedded-layout-data" type="application/json">{"global": {"titleX": 805, "titleY": 182, "introX": 849, "introY": 547, "wheelX": 1395, "wheelY": 78, "wheelW": 275, "wheelH": 810, "arcRX": 205, "arcRY": 307, "arcCX": 260, "arcCY": 405, "angle": 19, "avatar": 54, "focus": 87}, "figures": {"athena": {"x": 257, "bottom": 105, "width": 304, "height": 700}, "ares": {"x": 124, "bottom": 105, "width": 489, "height": 663}, "apollo": {"x": 246, "bottom": 105, "width": 308, "height": 641}, "artemis": {"x": 175, "bottom": 105, "width": 457, "height": 760}, "aphrodite": {"x": 22, "bottom": 105, "width": 731, "height": 743}, "demeter": {"x": 195, "bottom": 105, "width": 394, "height": 760}, "hades": {"x": 86, "bottom": 106, "width": 706, "height": 760}, "poseidon": {"x": 73, "bottom": 105, "width": 524, "height": 760}, "hera": {"x": 206, "bottom": 105, "width": 352, "height": 760}, "zeus": {"x": 163, "bottom": 105, "width": 572, "height": 705}, "dionysus": {"x": -49, "bottom": 106, "width": 673, "height": 743}, "hermes": {"x": 90, "bottom": 106, "width": 529, "height": 760}, "hephaestus": {"x": 111, "bottom": 81, "width": 635, "height": 760}}, "godData": {}}</script>
 <script id="public-layout-runtime">(()=>{
 const config=JSON.parse(document.getElementById('embedded-layout-data').textContent);
 const stage=document.getElementById('stage'),fig=document.querySelector('.figure'),title=document.querySelector('.title-area'),intro=document.querySelector('.intro'),wheel=document.querySelector('.wheel');
@@ -242,80 +242,4 @@ document.addEventListener('pointerdown',e=>{if(!panel.contains(e.target))panel.c
 (()=>{const figure=document.querySelector('.figure');let start=null;figure.style.pointerEvents='auto';figure.addEventListener('touchstart',e=>{if(e.target.closest('.playbar')){start=null;return;}if(e.touches.length===1)start=[e.touches[0].clientX,e.touches[0].clientY];else start=null},{passive:true});figure.addEventListener('touchcancel',()=>start=null);figure.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1)},{passive:true});})();
 </script><script>
 (()=>{if(new URLSearchParams(location.search).get('mobilePreview')!=='1'||parent===window)return;try{if(parent.location.origin!==location.origin||!parent.location.pathname.includes('/mobile-editor/'))return;}catch(e){return;}document.getElementById('introVideo').pause();document.getElementById('introScreen').hidden=true;window.mobileEditorSelect=i=>select(i);const notify=()=>parent.postMessage({type:'mobile-god',key:gods[active].key},location.origin);new MutationObserver(notify).observe(document.getElementById('god-name'),{childList:true});notify();})();
-</script><script src="assets/museum-help.js?v=08641"></script><script src="assets/asset-probe.js?v=09011"></script><script src="assets/playback.js?v=09011"></script><!-- Code injected by live-server -->
-<script>
-	// <![CDATA[  <-- For SVG support
-	if ('WebSocket' in window) {
-		(function () {
-			function refreshCSS() {
-				var sheets = [].slice.call(document.getElementsByTagName("link"));
-				var head = document.getElementsByTagName("head")[0];
-				for (var i = 0; i < sheets.length; ++i) {
-					var elem = sheets[i];
-					var parent = elem.parentElement || head;
-					parent.removeChild(elem);
-					var rel = elem.rel;
-					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
-						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
-						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
-					}
-					parent.appendChild(elem);
-				}
-			}
-			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
-			var address = protocol + window.location.host + window.location.pathname + '/ws';
-			var socket = new WebSocket(address);
-			socket.onmessage = function (msg) {
-				if (msg.data == 'reload') window.location.reload();
-				else if (msg.data == 'refreshcss') refreshCSS();
-			};
-			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
-				console.log('Live reload enabled.');
-				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
-			}
-		})();
-	}
-	else {
-		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
-	}
-	// ]]>
-</script>
-<!-- Code injected by live-server -->
-<script>
-	// <![CDATA[  <-- For SVG support
-	if ('WebSocket' in window) {
-		(function () {
-			function refreshCSS() {
-				var sheets = [].slice.call(document.getElementsByTagName("link"));
-				var head = document.getElementsByTagName("head")[0];
-				for (var i = 0; i < sheets.length; ++i) {
-					var elem = sheets[i];
-					var parent = elem.parentElement || head;
-					parent.removeChild(elem);
-					var rel = elem.rel;
-					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
-						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
-						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
-					}
-					parent.appendChild(elem);
-				}
-			}
-			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
-			var address = protocol + window.location.host + window.location.pathname + '/ws';
-			var socket = new WebSocket(address);
-			socket.onmessage = function (msg) {
-				if (msg.data == 'reload') window.location.reload();
-				else if (msg.data == 'refreshcss') refreshCSS();
-			};
-			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
-				console.log('Live reload enabled.');
-				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
-			}
-		})();
-	}
-	else {
-		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
-	}
-	// ]]>
-</script>
-</body></html>
+</script><script src="assets/museum-help.js?v=08641"></script><script src="assets/asset-probe.js?v=09011"></script><script src="assets/playback.js?v=09011"></script></body></html>
