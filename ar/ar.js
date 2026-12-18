@@ -1,6 +1,16 @@
 import {tutorial} from "./ar-tutorial.js?v=0873";
 const $=id=>document.getElementById(id); let statusTimer;const status=(t,brief=false)=>{clearTimeout(statusTimer);const el=$('status');el.style.opacity='1';el.textContent=t;if(brief)statusTimer=setTimeout(()=>{el.style.opacity='0'},2000);};
 const defaults={"scale": 1.51, "x": 0, "y": 0, "depth": 0.23, "tilt": 0, "key": 0.01, "edge": 0.25, "spill": 0.74, "loop": true, "safeMin": 0.95, "safeMax": 0.95};let cfg={...defaults};let configs={},selectedKey="zeus",syncStudio=()=>{};const studio=new URLSearchParams(location.search).has('studio');let sound=true, animationPaused=false;let viewer={size:1,x:0,y:0};
+// Per-god screen color. null = unconfigured / no key; missing Zeus = legacy green.
+const LEGACY_GREEN='#20CC37';
+const validKeyColor=v=>v===null||typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+function normalizedKeyColor(v,fallback=null){return validKeyColor(v)?(v===null?null:v.toUpperCase()):fallback;}
+function keyColorInfo(g,c){
+ const color=normalizedKeyColor(c.keyColor,g==='zeus'?LEGACY_GREEN:null);
+ const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255):[0,0,0];
+ return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:2,rgb};
+}
+function baseConfig(g){return {...defaults,...(g.key==='zeus'?{}:{safeMin:.3,safeMax:.9}),keyColor:normalizedKeyColor(g.keyColor,g.key==='zeus'?LEGACY_GREEN:null)};}
 let rawPos,rawQuat,rawScale;let worldPoint,camQuat;let ar,THREE,running=false,busy=false,active=null,entries=[];
 let ready=false, initFailed=false, preferredSound=true, fadeTimer;
 try{preferredSound=localStorage.getItem('webar-sound')!=='off'}catch{}
@@ -11,7 +21,7 @@ function entryMode(on){document.body.classList.toggle('ar-entry',on);document.qu
 function cameraError(e){switch(e.name){case 'NotAllowedError':case 'PermissionDeniedError':return '請至瀏覽器設定允許使用相機，再重新嘗試。';case 'NotFoundError':return '此裝置未偵測到可使用的相機。';case 'NotReadableError':return '請關閉其他正在使用相機的應用程式，再重新嘗試。';default:return '相機啟動失敗，請確認相機權限及裝置狀態後重試。';}}
 async function init(){try{
  const gods=await (await fetch('gods.json')).json();
- await Promise.all(gods.map(async g=>{let c={...defaults,...(g.key==='zeus'?{}:{safeMin:.3,safeMax:.9})};try{const r=await fetch('./'+g.key+'-settings.json',{cache:'no-store'});if(r.ok)c={...c,...await r.json()};}catch{}if(studio){try{c={...c,...JSON.parse(localStorage.getItem(g.key+'-studio')||'{}')}}catch{}}c.tilt=0;c.safeMax=Math.max(c.safeMin,c.safeMax);configs[g.key]=c;}));
+ await Promise.all(gods.map(async g=>{const base=baseConfig(g);let c={...base};try{const r=await fetch('./'+g.key+'-settings.json',{cache:'no-store'});if(r.ok)c={...c,...await r.json()};}catch{}if(studio){try{c={...c,...JSON.parse(localStorage.getItem(g.key+'-studio')||'{}')}}catch{}}c.keyColor=normalizedKeyColor(c.keyColor,base.keyColor);c.tilt=0;c.safeMax=Math.max(c.safeMin,c.safeMax);configs[g.key]=c;}));
  cfg=configs.zeus;if(studio)setupStudio(gods);else setupViewer();
 
  if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('請使用 HTTPS 網址及 Safari 或 Chrome');
@@ -79,9 +89,32 @@ async function load(e){if(e.mesh)return;if(e.loading)return e.loading;
  const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.loop=studio&&configs[e.g.key].loop;v.preload='auto';e.video=v;v.addEventListener('ended',()=>{if(!running||active!==e||!v.ended||e.ended)return;e.ended=true;e.fadeOut=performance.now();e.endOpacity=e.mesh?.material.uniforms.fade.value??1;syncPause();if(e.found)status('動畫播放完畢');});
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('影片載入逾時')),20000);v.onloadeddata=()=>{clearTimeout(timer);resolve()};v.onerror=()=>{clearTimeout(timer);reject(Error('請確認 videos/'+e.g.key+'.mp4 存在且可播放'))};v.src=GreekAssets.url('./videos/'+e.g.key+'.mp4');v.load();});
  const tex=new THREE.VideoTexture(v);tex.colorSpace=THREE.SRGBColorSpace;
- const mat=new THREE.ShaderMaterial({uniforms:{videoMap:{value:tex},fade:{value:0},key:{value:configs[e.g.key].key},edge:{value:configs[e.g.key].edge},spill:{value:configs[e.g.key].spill}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ const color=keyColorInfo(e.g.key,configs[e.g.key]);
+ const mat=new THREE.ShaderMaterial({uniforms:{videoMap:{value:tex},fade:{value:0},key:{value:configs[e.g.key].key},edge:{value:configs[e.g.key].edge},spill:{value:configs[e.g.key].spill},keyMode:{value:color.mode},screenColor:{value:new THREE.Vector3(...color.rgb)}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
- fragmentShader:`uniform sampler2D videoMap;uniform float fade;uniform float key;uniform float edge;uniform float spill;varying vec2 vUv;void main(){vec3 c=texture2D(videoMap,vUv).rgb;float excess=c.g-max(c.r,c.b);float a=1.0-smoothstep(key,key+edge,excess);c.g=mix(c.g,min(c.g,max(c.r,c.b)),(1.0-a)*spill);// VideoTexture samples are sRGB-encoded in this custom shader (Three r160).
+ fragmentShader:`uniform sampler2D videoMap;uniform float fade;uniform float key;uniform float edge;uniform float spill;uniform float keyMode;uniform vec3 screenColor;varying vec2 vUv;
+vec3 chroma(vec3 rgb){return rgb-vec3(dot(rgb,vec3(0.3333333)));}
+float customAlpha(vec3 c,vec3 screen,float key,float edge){
+ vec3 d=c-screen;
+ float luma=dot(d,vec3(0.3333333));
+ float lumWeight=mix(1.0,0.35,smoothstep(0.02,0.20,length(chroma(screen))));
+ float dist=length(vec3(length(chroma(d)),luma*lumWeight,0.0));
+ float inner=0.055+clamp(key,0.0,0.5)*0.65;
+ return smoothstep(inner,inner+max(0.015,clamp(edge,0.0,0.5)*0.50),dist);
+}
+vec3 customDespill(vec3 c,vec3 screen,float a,float spill){
+ vec3 axis=chroma(screen);
+ float len=length(axis);
+ if(len<0.015)return c;
+ axis/=len;
+ float excess=max(0.0,dot(chroma(c),axis));
+ float amount=excess*(1.0-a)*clamp(spill,0.0,1.0);
+ return clamp(c-axis*amount,0.0,1.0);
+}
+void main(){vec3 c=texture2D(videoMap,vUv).rgb;float a=1.0;
+if(keyMode==1.0){float excess=c.g-max(c.r,c.b);a=1.0-smoothstep(key,key+edge,excess);c.g=mix(c.g,min(c.g,max(c.r,c.b)),(1.0-a)*spill);}
+else if(keyMode==2.0){a=customAlpha(c,screenColor,key,edge);c=customDespill(c,screenColor,a,spill);}
+// VideoTexture samples are sRGB-encoded in this custom shader (Three r160).
 // Key in video color space, then decode once before output conversion.
 c=mix(c/12.92,pow((c+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),c));
 gl_FragColor=vec4(c,a*fade);
@@ -106,7 +139,7 @@ async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)ret
  }else{e.poseReady=false;}
  }
  e.stable.visible=e.found&&e.anchor.group.visible&&e.poseReady&&!!e.mesh&&(!e.ended||now-e.fadeOut<400);
- if(e.mesh){const t=Math.max(0,Math.min(1,(now-e.t)/1300)),k=1-Math.pow(1-t,3);e.pivot.position.set(0,0,0);e.pivot.rotation.set(0,0,0);e.pivot.scale.setScalar(cfg.scale*(1+.12*k));if(e.stable.visible){safeSize(e);if(!studio)e.pivot.scale.multiplyScalar(viewer.size);}for(const n of ['key','edge','spill'])e.mesh.material.uniforms[n].value=cfg[n];e.mesh.material.uniforms.fade.value=e.ended?Math.max(0,(e.endOpacity??1)*(1-(now-e.fadeOut)/400)):e.fadeIn==null?0:Math.min(1,(now-e.fadeIn)/400);}
+ if(e.mesh){const t=Math.max(0,Math.min(1,(now-e.t)/1300)),k=1-Math.pow(1-t,3);e.pivot.position.set(0,0,0);e.pivot.rotation.set(0,0,0);e.pivot.scale.setScalar(cfg.scale*(1+.12*k));if(e.stable.visible){safeSize(e);if(!studio)e.pivot.scale.multiplyScalar(viewer.size);}for(const n of ['key','edge','spill'])e.mesh.material.uniforms[n].value=cfg[n];const color=keyColorInfo(e.g.key,cfg);e.mesh.material.uniforms.keyMode.value=color.mode;e.mesh.material.uniforms.screenColor.value.set(...color.rgb);e.mesh.material.uniforms.fade.value=e.ended?Math.max(0,(e.endOpacity??1)*(1-(now-e.fadeOut)/400)):e.fadeIn==null?0:Math.min(1,(now-e.fadeIn)/400);}
  }}ar.renderer.render(ar.scene,ar.camera);});}catch(e){running=false;active=null;for(const entry of entries)resetEntry(entry);try{ar.stop()}catch{}status('相機啟動失敗：'+e.message);entryMode(true);entryState('重新嘗試',false,cameraError(e));}finally{busy=false;if(document.hidden)stop();}}
 function stop(){if(!running)return;lesson.close(false);running=false;animationPaused=false;syncPause();active=null;ar.renderer.setAnimationLoop(null);try{ar.stop()}catch{}for(const e of entries){resetEntry(e);e.anchor.group.visible=false;} clearTimeout(fadeTimer);$('welcome').classList.remove('ar-leaving');$('welcome').hidden=false;entryMode(true);$('stop').hidden=true;$('sound').hidden=true;if(!studio)$('studioToggle').hidden=true;$('studioToggle').setAttribute('aria-expanded','false');$('studio').hidden=true;sound=preferredSound;syncSound();for(const e of entries)if(e.video)e.video.muted=true;$('guide').hidden=true;entryState('開始 AR 體驗');status('相機已停止');}
 $('sound').onclick=()=>{if(teaching)return;sound=!sound;rememberSound();syncSound();if(active?.video){active.video.muted=!sound;if(canPlay(active)&&active.video.paused)play(active);}};
@@ -127,10 +160,22 @@ function setupViewer(){
  const close=document.createElement('button');close.textContent='完成';close.onclick=()=>{show(false);toggle.focus({preventScroll:true});};panel.append(reset,close);
 }
 function setupStudio(gods){const panel=$('studio');$('studioToggle').hidden=false;$('studioToggle').onclick=()=>panel.hidden=!panel.hidden;
- const fields=[['scale','大小',.3,3,.01],['safeMin','安全最小比例',.1,.95,.01],['safeMax','安全最大比例',.4,1,.01],['x','左右',-.8,.8,.01],['y','上下',-.8,.8,.01],['depth','深度',0,.8,.01],['key','去背門檻',0,.5,.01],['edge','邊緣柔化',.01,.5,.01],['spill','綠邊抑制',0,1,.01]];
- const controls=[];for(const [n,label,min,max,step] of fields){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';Object.assign(input,{min,max,step,value:cfg[n]});row.append(label,' ',out,input);panel.insertBefore(row,$('studioActions'));const sync=()=>{input.value=cfg[n];out.textContent=Number(cfg[n]).toFixed(2)};input.oninput=()=>{cfg[n]=Number(input.value);if(n==='safeMin'&&cfg.safeMin>cfg.safeMax)cfg.safeMax=cfg.safeMin;if(n==='safeMax'&&cfg.safeMax<cfg.safeMin)cfg.safeMin=cfg.safeMax;controls.forEach(f=>f())};controls.push(sync);sync();}
+ const fields=[['scale','大小',.3,3,.01],['safeMin','安全最小比例',.1,.95,.01],['safeMax','安全最大比例',.4,1,.01],['x','左右',-.8,.8,.01],['y','上下',-.8,.8,.01],['depth','深度',0,.8,.01],['key','去背門檻',0,.5,.01],['edge','邊緣柔化',.01,.5,.01],['spill','色邊抑制',0,1,.01]];
+ const controls=[];
+ // Color picker + exact HEX; empty is intentional no-key mode.
+ const colorRow=document.createElement('div'),colorLabel=document.createElement('label'),picker=document.createElement('input'),hex=document.createElement('input'),hint=document.createElement('small'),disable=document.createElement('button');
+ picker.type='color';picker.setAttribute('aria-label','色幕選色');picker.style.cssText='width:48px;height:32px;padding:2px;vertical-align:middle;';
+ hex.type='text';hex.placeholder='#RRGGBB';hex.maxLength=7;hex.autocomplete='off';hex.spellcheck=false;hex.setAttribute('aria-label','色幕 HEX 色碼');hex.style.cssText='width:100px;max-width:100%;';
+ disable.type='button';disable.textContent='不去背';hint.style.display='block';hint.setAttribute('aria-live','polite');
+ colorLabel.textContent='色幕顏色 ';colorLabel.append(picker,hex);colorRow.append(colorLabel,disable,hint);panel.insertBefore(colorRow,$('studioActions'));
+ function syncColor(){hex.value=cfg.keyColor||'';picker.value=cfg.keyColor||'#000000';hex.removeAttribute('aria-invalid');const mode=keyColorInfo(selectedKey,cfg).mode;hint.textContent=mode===0?'未設定色幕，不移除背景':mode===1?'宙斯原始綠幕演算法':'自訂色幕：提高去背門檻可擴大去除範圍';}
+ function setColor(v){cfg.keyColor=v;syncColor();}
+ picker.oninput=()=>setColor(picker.value.toUpperCase());
+ hex.onchange=()=>{const v=hex.value.trim();if(!v){setColor(null);return;}if(/^#?[0-9a-f]{6}$/i.test(v)){setColor(('#'+v.replace(/^#/,'' )).toUpperCase());return;}hex.setAttribute('aria-invalid','true');hint.textContent='請輸入六位 HEX，例如 #088FEC（尚未套用）';};
+ disable.onclick=()=>setColor(null);controls.push(syncColor);syncColor();
+ for(const [n,label,min,max,step] of fields){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';Object.assign(input,{min,max,step,value:cfg[n]});row.append(label,' ',out,input);panel.insertBefore(row,$('studioActions'));const sync=()=>{input.value=cfg[n];out.textContent=Number(cfg[n]).toFixed(2)};input.oninput=()=>{cfg[n]=Number(input.value);if(n==='safeMin'&&cfg.safeMin>cfg.safeMax)cfg.safeMax=cfg.safeMin;if(n==='safeMax'&&cfg.safeMax<cfg.safeMin)cfg.safeMin=cfg.safeMax;controls.forEach(f=>f())};controls.push(sync);sync();}
  const loop=$('loop');loop.checked=cfg.loop;loop.onchange=()=>{cfg.loop=loop.checked;for(const e of entries)if(e.g.key===selectedKey&&e.video)e.video.loop=cfg.loop;}; const title=panel.querySelector('strong');syncStudio=()=>{title.textContent=gods.find(g=>g.key===selectedKey).name+' WebAR Studio';controls.forEach(f=>f());loop.checked=cfg.loop;$('studioNote').textContent='目前校正：'+selectedKey+'；匯出後放入 ar/ 資料夾。';};syncStudio();
- $('reset').onclick=()=>{cfg=configs[selectedKey]={...defaults,...(selectedKey==='zeus'?{}:{safeMin:.3,safeMax:.9})};controls.forEach(f=>f());loop.checked=cfg.loop;loop.onchange();};
+ $('reset').onclick=()=>{cfg=configs[selectedKey]=baseConfig(gods.find(g=>g.key===selectedKey));controls.forEach(f=>f());loop.checked=cfg.loop;loop.onchange();};
  $('save').onclick=()=>{try{localStorage.setItem(selectedKey+'-studio',JSON.stringify(cfg));$('studioNote').textContent='已儲存在本裝置的調整模式';}catch{$('studioNote').textContent='儲存失敗，請使用匯出';}};
  $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=selectedKey+'-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};}
 $('entrySound').checked=preferredSound;$('entrySound').onchange=()=>{sound=$('entrySound').checked;rememberSound();syncSound();};
