@@ -1,13 +1,14 @@
 {
-  "scale": 1.51,
-  "x": 0,
+  "scale": 2.64,
+  "x": 0.1,
   "y": 0,
   "depth": 0.23,
   "tilt": 0,
-  "key": 0.01,
-  "edge": 0.25,
-  "spill": 0.74,
+  "key": 0.08,
+  "edge": 0.31,
+  "spill": 1,
   "loop": true,
-  "safeMin": 0.3,
-  "safeMax": 0.9
+  "safeMin": 0.75,
+  "safeMax": 1,
+  "keyColor": "#0783DA"
 }
