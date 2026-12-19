@@ -9,5 +9,6 @@
   "spill": 0.74,
   "loop": true,
   "safeMin": 0.3,
-  "safeMax": 0.9
+  "safeMax": 0.9,
+  "keyColor": null
 }
