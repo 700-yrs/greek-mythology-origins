@@ -9,5 +9,19 @@
   "spill": 0.74,
   "loop": true,
   "safeMin": 0.3,
-  "safeMax": 0.9
+  "safeMax": 0.9,
+  "keyColor": "#ED3CCF",
+  "algorithm": "effects",
+  "tolerance": 0.13,
+  "feather": 0.08,
+  "choke": 0.75,
+  "protect": 0.65,
+  "spillRadius": 3,
+  "fxTolerance": 0.18,
+  "fxFeather": 0.08,
+  "fxChoke": 0.5,
+  "fxProtect": 0.65,
+  "fxSpillRadius": 4,
+  "fxSpill": 1,
+  "fxRecovery": 1
 }
