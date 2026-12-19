@@ -8,14 +8,29 @@ const frame=document.querySelector('.stage>.figure'),img=$('figure'),v=document.
 const preciseFields=[['tolerance','精準去背容差',.005,.60,.005,.13],['feather','精準邊緣羽化',.004,.30,.004,.08],['choke','邊緣收縮（原片像素）',0,3,.25,.75],['protect','異色前景保護',0,1,.01,.65],['spillRadius','色邊檢查範圍（原片像素）',1,6,.5,3]];
 const preciseDefaults=Object.fromEntries(preciseFields.map(([n,l,min,max,step,v])=>[n,v]));
 function preciseValues(c){return Object.fromEntries(preciseFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v]));}
-const preciseAlgorithm=c=>c.algorithm==='precise'?'precise':'legacy';
+/* KEY_V4: opt-in, independent V4 calibration. */
+const effectFields=[['fxTolerance','V4 去背容差',.005,.60,.005,.18],['fxFeather','V4 邊緣羽化',.004,.30,.004,.08],['fxChoke','V4 邊緣收縮（原片像素）',0,3,.25,.5],['fxProtect','V4 異色前景保護',0,1,.01,.65],['fxSpillRadius','V4 色邊檢查範圍（原片像素）',1,6,.5,4],['fxSpill','V4 色邊抑制',0,1,.01,1],['fxRecovery','V4 半透明還原強度',0,1,.01,1]];
+const effectDefaults=Object.fromEntries(effectFields.map(([n,l,min,max,step,v])=>[n,v]));
+function effectValues(c){return Object.fromEntries(effectFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v]));}
+const preciseAlgorithm=c=>c.algorithm==='effects'?'effects':c.algorithm==='precise'?'precise':'legacy';
+function shaderValues(c,mode){
+ if(mode!==4)return {...preciseValues(c),recovery:0};
+ const f=effectValues(c);
+ return {tolerance:f.fxTolerance,feather:f.fxFeather,choke:f.fxChoke,protect:f.fxProtect,spillRadius:f.fxSpillRadius,spill:f.fxSpill,recovery:f.fxRecovery};
+}
+function effectSupported(hex){
+ if(!hex||!/^#[0-9a-f]{6}$/i.test(hex))return false;
+ const x=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),b=x.map(v=>v>=.5?1:0);
+ return Math.max(...b)!==Math.min(...b)&&Math.hypot(...x.map((v,i)=>v-b[i]))<=.25;
+}
+
 const LEGACY_GREEN='#20CC37';
 const validKeyColor=v=>v===null||typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 function normalizedKeyColor(v,fallback=null){return validKeyColor(v)?(v===null?null:v.toUpperCase()):fallback;}
 function keyColorInfo(g,c){
  const color=normalizedKeyColor(c.keyColor,g==='zeus'?LEGACY_GREEN:null);
  const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255):[0,0,0];
- return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='precise'?3:2,rgb};
+ return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='effects'?4:preciseAlgorithm(c)==='precise'?3:2,rgb};
 }
 // Gallery color and tolerance are independent of AR. Defaults are only used for old files.
 const fallbackColor=k=>k==='zeus'?LEGACY_GREEN:k==='hera'?'#088FEC':null;
@@ -45,7 +60,7 @@ function showView(open){viewPanel.hidden=!open;viewButton.setAttribute('aria-exp
 viewButton.onclick=()=>showView(viewPanel.hidden);viewPanel.querySelector('.view-done').onclick=()=>showView(false);viewPanel.querySelector('.view-reset').onclick=()=>{viewPrefs=viewDefaults();applyView();saveView();};for(const input of viewInputs)input.oninput=()=>{viewPrefs[input.dataset.view]=+input.value;applyView();saveView();};
 let lastViewKey=viewKey();window.addEventListener('resize',()=>{if(viewKey()!==lastViewKey){lastViewKey=viewKey();loadView();}});
 
-function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView;
+function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView,recovery;
 vec3 chroma(vec3 rgb){return rgb-vec3(dot(rgb,vec3(0.3333333)));}
 float customAlpha(vec3 c,vec3 screen,float key,float edge){
  vec3 d=c-screen;
@@ -108,14 +123,46 @@ void preciseKey(vec2 pos,inout vec3 c,out float a){
  }
 }
 
+
+void effectKey(vec2 pos,inout vec3 c,out float a){
+ vec3 original=c;
+ preciseKey(pos,c,a);
+ // Recovery accepts near-saturated RGB/CMY mattes; arbitrary and achromatic mattes use V3.
+ vec3 ideal=step(vec3(0.5),screenColor);
+ float low=min(ideal.r,min(ideal.g,ideal.b)), high=max(ideal.r,max(ideal.g,ideal.b));
+ if(high-low<0.5 || length(screenColor-ideal)>0.25) return;
+ // Conservatively require ALL high-screen channels to dominate ALL low-screen channels.
+ vec3 highChannels=mix(vec3(1.0),original,ideal);
+ vec3 lowChannels=original*(1.0-ideal);
+ float hi=min(highChannels.r,min(highChannels.g,highChannels.b));
+ float lo=max(lowChannels.r,max(lowChannels.g,lowChannels.b));
+ float dominance=hi-lo;
+ float gate=smoothstep(mix(0.012,0.05,protect),mix(0.12,0.20,protect),dominance);
+ float w=gate*clamp(recovery,0.0,1.0);
+ if(gate<=0.0 && recovery>=0.9999){c=original;return;}
+ // At zero recovery reproduce V3 exactly. Otherwise keep non-screen-hue foreground color.
+ vec3 baseColor=mix(c,original,(1.0-gate)*clamp(recovery,0.0,1.0));
+ // Lower bound on alpha from a compositing equation against ideal saturated background.
+ // Snap near-pure compressed mattes to ideal values so +/- 1 code value does not inflate opacity.
+ vec3 bound=mix(original,1.0-original,ideal);
+ float minAlpha=clamp(max(bound.r,max(bound.g,bound.b)),0.0,1.0);
+ float newAlpha=min(a,minAlpha);
+ vec3 restored=clamp((original-(1.0-minAlpha)*ideal)/max(minAlpha,0.004),0.0,1.0);
+ // Blend premultiplied contributions, then convert back to straight color.
+ vec3 premul=mix(baseColor*a,restored*newAlpha,w);
+ a=mix(a,newAlpha,w);
+ c=a>0.0001?clamp(premul/a,0.0,1.0):vec3(0.0);
+}
+
 void main(){vec3 c=texture2D(videoMap,uv).rgb;float a=1.0;vec3 restored=c;
 if(keyMode==1.0){vec3 screen=vec3(0.125,0.800,0.216);float excess=max(0.0,c.g-max(c.r,c.b));float ratio=clamp(excess/0.584,0.0,1.0);float low=0.008+key*0.045;float high=0.89+key*0.12;float m=clamp((ratio-low)/(high-low),0.0,1.0);float soft=smoothstep(0.0,1.0,m);m=mix(m,soft,clamp(edge,0.0,0.5));a=1.0-m;restored=clamp((c-m*screen)/max(a,0.015),0.0,1.0);float gcap=max(restored.r,restored.b);restored.g=mix(restored.g,min(restored.g,gcap),spill);}
 else if(keyMode==2.0){a=customAlpha(c,screenColor,key,edge);restored=customDespill(c,screenColor,a,spill);}
 else if(keyMode==3.0){preciseKey(uv,restored,a);}
+else if(keyMode==4.0){effectKey(uv,restored,a);}
 if(maskView>0.5){gl_FragColor=vec4(vec3(a),1.0);return;}
 gl_FragColor=vec4(restored*a,a);}
 `));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('去背初始化失敗');gl.useProgram(program);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const n of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,n,gl.CLAMP_TO_EDGE);for(const n of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,n,gl.LINEAR);}
-function draw(){if(!running)return;try{if(v.readyState>=2){const c=config();canvas.width!==v.videoWidth&&(canvas.width=v.videoWidth);canvas.height!==v.videoHeight&&(canvas.height=v.videoHeight);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);for(const n of ['key','edge','spill'])gl.uniform1f(gl.getUniformLocation(program,n),n==='edge'?Math.max(.001,c[n]):c[n]);const color=keyColorInfo(key(),c);gl.uniform1f(gl.getUniformLocation(program,'keyMode'),color.mode);gl.uniform3fv(gl.getUniformLocation(program,'screenColor'),color.rgb);for(const [n,val] of Object.entries(preciseValues(c)))gl.uniform1f(gl.getUniformLocation(program,n),val);gl.uniform2f(gl.getUniformLocation(program,'keyTexel'),1/v.videoWidth,1/v.videoHeight);gl.uniform1f(gl.getUniformLocation(program,'maskView'),0);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);canvas.style.transform=preview?`translate(${c.x}px,${c.y}px) scale(${c.scale/100})`:'translate(var(--performance-x,0vw),var(--performance-y,0vh)) scale(var(--performance-scale,1))';frame.classList.add('motion-playing');if(!preview){img.classList.add('performance-portrait-hidden');overlay.classList.add('has-frame');}}raf=requestAnimationFrame(draw)}catch(e){stop();notice('影片去背失敗')}}
+function draw(){if(!running)return;try{if(v.readyState>=2){const c=config();canvas.width!==v.videoWidth&&(canvas.width=v.videoWidth);canvas.height!==v.videoHeight&&(canvas.height=v.videoHeight);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);for(const n of ['key','edge','spill'])gl.uniform1f(gl.getUniformLocation(program,n),n==='edge'?Math.max(.001,c[n]):c[n]);const color=keyColorInfo(key(),c);gl.uniform1f(gl.getUniformLocation(program,'keyMode'),color.mode);gl.uniform3fv(gl.getUniformLocation(program,'screenColor'),color.rgb);for(const [n,val] of Object.entries(shaderValues(c,color.mode)))gl.uniform1f(gl.getUniformLocation(program,n),val);gl.uniform2f(gl.getUniformLocation(program,'keyTexel'),1/v.videoWidth,1/v.videoHeight);gl.uniform1f(gl.getUniformLocation(program,'maskView'),0);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);canvas.style.transform=preview?`translate(${c.x}px,${c.y}px) scale(${c.scale/100})`:'translate(var(--performance-x,0vw),var(--performance-y,0vh)) scale(var(--performance-scale,1))';frame.classList.add('motion-playing');if(!preview){img.classList.add('performance-portrait-hidden');overlay.classList.add('has-frame');}}raf=requestAnimationFrame(draw)}catch(e){stop();notice('影片去背失敗')}}
 function notice(t){msg.textContent=t;msg.hidden=false;setTimeout(()=>msg.hidden=true,2500)}function stop(){token++;running=false;cancelAnimationFrame(raf);v.pause();v.removeAttribute('src');v.load();frame.classList.remove('motion-playing');img.classList.remove('performance-portrait-hidden');mb.hidden=true;trigger.hidden=!available.includes(key());if(!overlay.hidden){overlay.hidden=true;showView(false);overlay.classList.remove('has-frame');viewport.inert=false;document.body.classList.remove('performance-open');previousFocus?.focus();previousFocus=null;}}const mb=bar(v,null,null);mb.classList.add('motion-bar');mb.hidden=true;frame.append(mb);if(!preview){overlay.append(canvas,mb,viewButton,viewPanel);loadView();close.onclick=stop;overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(!viewPanel.hidden)showView(false);else stop();}if(e.key==='Tab'){const a=[...overlay.querySelectorAll('button,input')].filter(x=>!x.disabled&&!x.closest('[hidden]'));if(!a.length)return;if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus()}}});}async function update(){const id=++checkId,k=key();available=[];failed=false;stop();trigger.hidden=true;trigger.innerHTML='<span>▷ 點擊人物・喚醒神祇</span>';await gallerySettingsReady;const r=await findMotion(k);if(id!==checkId||key()!==k)return;source=r.path;failed=r.state==='unknown';available=r.state==='missing'?[]:[k];trigger.hidden=!available.length;if(failed)trigger.innerHTML='<span>重新載入</span>';}trigger.onclick=async()=>{if(running)return;const id=++token;try{if(failed){const r=await findMotion(key(),true);if(id!==token)return;if(r.state!=='ready')throw Error('素材讀取失敗');source=r.path;failed=false;}trigger.innerHTML='<span>▷ 點擊人物・喚醒神祇</span>';setup();v.src=GreekAssets.url(source);v.muted=false;await v.play();if(id!==token)return;running=true;trigger.hidden=true;mb.hidden=false;if(!preview){previousFocus=trigger;loadView();overlay.hidden=false;viewport.inert=true;document.body.classList.add('performance-open');close.focus();}draw()}catch(e){if(id===token){stop();failed=true;trigger.innerHTML='<span>重新載入</span>';notice('影片暫時無法播放')}}};v.addEventListener('ended',stop);v.addEventListener('error',()=>{if(running){stop();failed=true;trigger.innerHTML='<span>重新載入</span>';notice('影片載入失敗')}});let down;trigger.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);trigger.addEventListener('click',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>20){e.stopImmediatePropagation();e.preventDefault()}},true);new MutationObserver(update).observe($('god-name'),{childList:true});$('introReplay').addEventListener('click',stop);document.addEventListener('gallery-ar-open',stop);let guideState=null;document.addEventListener('gallery-guide-start',()=>{guideState={token,resume:!v.paused&&!v.ended};v.pause()});document.addEventListener('gallery-guide-end',()=>{const saved=guideState;guideState=null;if(saved?.resume&&saved.token===token&&running&&!v.ended)v.play().catch(()=>{})});v.addEventListener('play',()=>{if(guideState)v.pause()});window.addEventListener('message',e=>{if(preview&&e.origin===location.origin&&e.source===parent&&e.data?.type==='motion-settings'){settings=e.data.settings;previewDevice=['desktop','mobile'].includes(e.data.device)?e.data.device:null;}});update();
 if(new URLSearchParams(location.search).has('motionPreview')&&parent!==window){screen.hidden=true;intro.pause();window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='motion-select')select(e.data.index)});}
 })();

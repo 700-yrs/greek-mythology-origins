@@ -27,7 +27,20 @@
       "key": 0.08,
       "edge": 0.31,
       "spill": 1,
-      "keyColor": "#0783DA"
+      "keyColor": "#FD00FC",
+      "fxTolerance": 0.18,
+      "fxFeather": 0.08,
+      "fxChoke": 0.5,
+      "fxProtect": 0.65,
+      "fxSpillRadius": 4,
+      "fxSpill": 1,
+      "fxRecovery": 1,
+      "algorithm": "effects",
+      "tolerance": 0.13,
+      "feather": 0.08,
+      "choke": 0.75,
+      "protect": 0.65,
+      "spillRadius": 3
     },
     "mobile": {
       "scale": 100,
@@ -36,7 +49,20 @@
       "key": 0.08,
       "edge": 0.31,
       "spill": 1,
-      "keyColor": "#0783DA"
+      "keyColor": "#FD00FC",
+      "algorithm": "effects",
+      "tolerance": 0.13,
+      "feather": 0.08,
+      "choke": 0.75,
+      "protect": 0.65,
+      "spillRadius": 3,
+      "fxTolerance": 0.18,
+      "fxFeather": 0.08,
+      "fxChoke": 0.5,
+      "fxProtect": 0.65,
+      "fxSpillRadius": 4,
+      "fxSpill": 1,
+      "fxRecovery": 1
     },
     "videoSource": "shared"
   },
