@@ -16,5 +16,12 @@
   "feather": 0.268,
   "choke": 0,
   "protect": 0.65,
-  "spillRadius": 3
+  "spillRadius": 3,
+  "fxTolerance": 0.18,
+  "fxFeather": 0.08,
+  "fxChoke": 0.5,
+  "fxProtect": 0.65,
+  "fxSpillRadius": 4,
+  "fxSpill": 1,
+  "fxRecovery": 1
 }
