@@ -9,5 +9,12 @@
   "spill": 0.74,
   "loop": true,
   "safeMin": 0.3,
-  "safeMax": 0.9
+  "safeMax": 0.9,
+  "keyColor": "#1886E8",
+  "algorithm": "precise",
+  "tolerance": 0.275,
+  "feather": 0.268,
+  "choke": 0,
+  "protect": 0.65,
+  "spillRadius": 3
 }
