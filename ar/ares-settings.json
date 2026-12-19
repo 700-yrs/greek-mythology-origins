@@ -4,11 +4,11 @@
   "y": 0,
   "depth": 0.23,
   "tilt": 0,
-  "key": 0.01,
-  "edge": 0.25,
-  "spill": 0.74,
+  "key": 0.31,
+  "edge": 0.4,
+  "spill": 0.86,
   "loop": true,
   "safeMin": 0.3,
   "safeMax": 0.9,
-  "keyColor": null
+  "keyColor": "#38BD48"
 }

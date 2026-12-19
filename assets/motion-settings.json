@@ -134,10 +134,10 @@
       "scale": 100,
       "x": 0,
       "y": 0,
-      "key": 0.01,
-      "edge": 0.25,
-      "spill": 0.74,
-      "keyColor": null
+      "key": 0.31,
+      "edge": 0.4,
+      "spill": 0.86,
+      "keyColor": "#38BD48"
     },
     "videoSource": "shared"
   },
