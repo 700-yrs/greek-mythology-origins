@@ -17,19 +17,31 @@ const mixFields=[['mixTolerance','V4.1 去背容差',.005,.60,.005,.14],['mixFea
 const mixDefaults={...Object.fromEntries(mixFields.map(([n,l,min,max,step,v])=>[n,v])),mixGuide:null,mixGuard:null};
 const cleanHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toUpperCase():null;
 function mixValues(c){return {...Object.fromEntries(mixFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v])),mixGuide:cleanHex(c.mixGuide),mixGuard:cleanHex(c.mixGuard)};}
-const preciseAlgorithm=c=>c.algorithm==='arbitrary'?'arbitrary':c.algorithm==='effects'?'effects':c.algorithm==='precise'?'precise':'legacy';
+
+/* KEY_V42: separate opt-in guide-trajectory cleanup. */
+const haloFields=[...mixFields.map(([n,l,min,max,step,v])=>['halo'+n.slice(3),l.replace('V4.1','V4.2'),min,max,step,v]),['haloStrength','V4.2 光暈與粉紅殘留修正',0,1,.01,.85]];
+const haloDefaults={...Object.fromEntries(haloFields.map(([n,l,min,max,step,v])=>[n,v])),haloGuide:null,haloGuard:null};
+function haloValues(c){
+ const old=mixValues(c);
+ const fields=Object.fromEntries(haloFields.map(([n,l,min,max,step,v])=>{const x=typeof c[n]==='number'&&Number.isFinite(c[n])?c[n]:n==='haloStrength'?v:old['mix'+n.slice(4)];return [n,Number.isFinite(x)?Math.max(min,Math.min(max,x)):v];}));
+ return {...fields,haloGuide:Object.prototype.hasOwnProperty.call(c,'haloGuide')?cleanHex(c.haloGuide):old.mixGuide,haloGuard:Object.prototype.hasOwnProperty.call(c,'haloGuard')?cleanHex(c.haloGuard):old.mixGuard};
+}
+
+const preciseAlgorithm=c=>c.algorithm==='clean'?'clean':c.algorithm==='arbitrary'?'arbitrary':c.algorithm==='effects'?'effects':c.algorithm==='precise'?'precise':'legacy';
 function mixColorValues(c,mode){
- const f=mixValues(c);
+ const f=mode===6?haloValues(c):mixValues(c);
  const rgb=v=>v?[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255):[0,0,0];
- return {guideColor:rgb(mode===5?f.mixGuide:null),guardColor:rgb(mode===5?f.mixGuard:null)};
+ return {guideColor:rgb(mode===6?f.haloGuide:mode===5?f.mixGuide:null),guardColor:rgb(mode===6?f.haloGuard:mode===5?f.mixGuard:null)};
 }
 
 function shaderValues(c,mode){
- if(mode===5){const f=mixValues(c);return {tolerance:f.mixTolerance,feather:f.mixFeather,choke:f.mixChoke,protect:f.mixProtect,spillRadius:f.mixSpillRadius,spill:f.mixSpill,recovery:f.mixRecovery,guideEnabled:f.mixGuide?1:0,guardEnabled:f.mixGuard?1:0,guideStrength:f.mixGuideStrength};}
+ if(mode===6){const f=haloValues(c);return {tolerance:f.haloTolerance,feather:f.haloFeather,choke:f.haloChoke,protect:f.haloProtect,spillRadius:f.haloSpillRadius,spill:f.haloSpill,recovery:f.haloRecovery,guideEnabled:f.haloGuide?1:0,guardEnabled:f.haloGuard?1:0,guideStrength:f.haloGuideStrength,haloClean:f.haloStrength};}
 
- if(mode!==4)return {...preciseValues(c),recovery:0,guideEnabled:0,guardEnabled:0,guideStrength:0};
+ if(mode===5){const f=mixValues(c);return {tolerance:f.mixTolerance,feather:f.mixFeather,choke:f.mixChoke,protect:f.mixProtect,spillRadius:f.mixSpillRadius,spill:f.mixSpill,recovery:f.mixRecovery,guideEnabled:f.mixGuide?1:0,guardEnabled:f.mixGuard?1:0,guideStrength:f.mixGuideStrength,haloClean:0};}
+
+ if(mode!==4)return {...preciseValues(c),recovery:0,guideEnabled:0,guardEnabled:0,guideStrength:0,haloClean:0};
  const f=effectValues(c);
- return {tolerance:f.fxTolerance,feather:f.fxFeather,choke:f.fxChoke,protect:f.fxProtect,spillRadius:f.fxSpillRadius,spill:f.fxSpill,recovery:f.fxRecovery,guideEnabled:0,guardEnabled:0,guideStrength:0};
+ return {tolerance:f.fxTolerance,feather:f.fxFeather,choke:f.fxChoke,protect:f.fxProtect,spillRadius:f.fxSpillRadius,spill:f.fxSpill,recovery:f.fxRecovery,guideEnabled:0,guardEnabled:0,guideStrength:0,haloClean:0};
 }
 function effectSupported(hex){
  if(!hex||!/^#[0-9a-f]{6}$/i.test(hex))return false;
@@ -43,7 +55,7 @@ function normalizedKeyColor(v,fallback=null){return validKeyColor(v)?(v===null?n
 function keyColorInfo(g,c){
  const color=normalizedKeyColor(c.keyColor,g==='zeus'?LEGACY_GREEN:null);
  const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255):[0,0,0];
- return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='arbitrary'?5:preciseAlgorithm(c)==='effects'?4:preciseAlgorithm(c)==='precise'?3:2,rgb};
+ return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='clean'?6:preciseAlgorithm(c)==='arbitrary'?5:preciseAlgorithm(c)==='effects'?4:preciseAlgorithm(c)==='precise'?3:2,rgb};
 }
 // Gallery color and tolerance are independent of AR. Defaults are only used for old files.
 const fallbackColor=k=>k==='zeus'?LEGACY_GREEN:k==='hera'?'#088FEC':null;
@@ -73,7 +85,7 @@ function showView(open){viewPanel.hidden=!open;viewButton.setAttribute('aria-exp
 viewButton.onclick=()=>showView(viewPanel.hidden);viewPanel.querySelector('.view-done').onclick=()=>showView(false);viewPanel.querySelector('.view-reset').onclick=()=>{viewPrefs=viewDefaults();applyView();saveView();};for(const input of viewInputs)input.oninput=()=>{viewPrefs[input.dataset.view]=+input.value;applyView();saveView();};
 let lastViewKey=viewKey();window.addEventListener('resize',()=>{if(viewKey()!==lastViewKey){lastViewKey=viewKey();loadView();}});
 
-function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView,recovery,guideEnabled,guardEnabled,guideStrength;uniform vec3 guideColor,guardColor;
+function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView,recovery,haloClean,guideEnabled,guardEnabled,guideStrength;uniform vec3 guideColor,guardColor;
 vec3 chroma(vec3 rgb){return rgb-vec3(dot(rgb,vec3(0.3333333)));}
 float customAlpha(vec3 c,vec3 screen,float key,float edge){
  vec3 d=c-screen;
@@ -228,12 +240,53 @@ void arbitraryKey(vec2 pos,inout vec3 c,out float a){
  a=outA;c=a>0.0001?clamp(premul/a,0.0,1.0):vec3(0.0);
 }
 
+void cleanKey(vec2 pos,inout vec3 c,out float a){
+ vec3 original=c;
+ arbitraryKey(pos,c,a);
+ if(haloClean<=0.0 || recovery<=0.0)return;
+ vec3 s=screenColor, delta=original-s;
+ float dist=length(delta);
+ // Suppress near-matte noise without expanding the entire key threshold.
+ float noise=1.0-smoothstep(0.018,0.045,dist);
+ if(noise>=0.999){a=0.0;c=vec3(0.0);return;}
+ float strength=clamp(haloClean*recovery,0.0,1.0);
+ float rawAlpha=preciseAlpha(original);
+ // A guide is only used for a credible matte-to-light trajectory.
+ if(guideEnabled>0.5 && guideStrength>0.0){
+  vec3 dir=guideColor-s;float den=dot(dir,dir);
+  if(den>0.025){
+   float t=clamp(dot(delta,dir)/den,0.0,1.0);
+   vec3 residue=delta-dir*t;float err=length(residue);
+   // Keep known opaque clothing and bright light endpoints. A distant cloth hue is not a valid light guide.
+   float guardDistance=length(original-guardColor);
+   bool cloth=guardEnabled>0.5 && rawAlpha>=0.995 && guardDistance<0.29 && hueMatch(original,guardColor)>0.92;
+   bool endpoint=rawAlpha>=0.995 && t>=0.92;
+   float w=(1.0-smoothstep(0.055,0.125,err))*smoothstep(0.025,0.085,t)*(1.0-smoothstep(0.86,0.96,t))*strength*guideStrength;
+   vec3 conflict=max(-delta*step(vec3(0.035),dir),delta*step(vec3(0.035),-dir));
+   bool opposing=rawAlpha>=0.995 && max(conflict.r,max(conflict.g,conflict.b))>0.035;
+   if(cloth || endpoint || opposing)w=0.0;
+   if(w>0.0){
+    // Reconstruct premultiplied light directly, constrain residual chroma rather than tinting the entire video.
+    vec3 bounded=clamp(residue/max(t,0.12),vec3(-0.075),vec3(0.075));
+    vec3 restored=clamp(guideColor+bounded*0.35,0.0,1.0);
+    float ma=t;
+    vec3 premul=mix(c*a,restored*ma,w);
+    a=mix(a,ma,w);
+    c=a>0.0001?clamp(premul/a,0.0,1.0):vec3(0.0);
+   }
+  }
+ }
+ // Only attenuate pixels that closely resemble the actual sampled backdrop.
+ a*=1.0-noise*strength;
+}
+
 void main(){vec3 c=texture2D(videoMap,uv).rgb;float a=1.0;vec3 restored=c;
 if(keyMode==1.0){vec3 screen=vec3(0.125,0.800,0.216);float excess=max(0.0,c.g-max(c.r,c.b));float ratio=clamp(excess/0.584,0.0,1.0);float low=0.008+key*0.045;float high=0.89+key*0.12;float m=clamp((ratio-low)/(high-low),0.0,1.0);float soft=smoothstep(0.0,1.0,m);m=mix(m,soft,clamp(edge,0.0,0.5));a=1.0-m;restored=clamp((c-m*screen)/max(a,0.015),0.0,1.0);float gcap=max(restored.r,restored.b);restored.g=mix(restored.g,min(restored.g,gcap),spill);}
 else if(keyMode==2.0){a=customAlpha(c,screenColor,key,edge);restored=customDespill(c,screenColor,a,spill);}
 else if(keyMode==3.0){preciseKey(uv,restored,a);}
 else if(keyMode==4.0){effectKey(uv,restored,a);}
 else if(keyMode==5.0){arbitraryKey(uv,restored,a);}
+else if(keyMode==6.0){cleanKey(uv,restored,a);}
 if(maskView>0.5){gl_FragColor=vec4(vec3(a),1.0);return;}
 gl_FragColor=vec4(restored*a,a);}
 `));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('去背初始化失敗');gl.useProgram(program);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const n of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,n,gl.CLAMP_TO_EDGE);for(const n of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,n,gl.LINEAR);}
