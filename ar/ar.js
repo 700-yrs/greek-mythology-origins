@@ -10,11 +10,24 @@ function preciseValues(c){return Object.fromEntries(preciseFields.map(([n,l,min,
 const effectFields=[['fxTolerance','V4 去背容差',.005,.60,.005,.18],['fxFeather','V4 邊緣羽化',.004,.30,.004,.08],['fxChoke','V4 邊緣收縮（原片像素）',0,3,.25,.5],['fxProtect','V4 異色前景保護',0,1,.01,.65],['fxSpillRadius','V4 色邊檢查範圍（原片像素）',1,6,.5,4],['fxSpill','V4 色邊抑制',0,1,.01,1],['fxRecovery','V4 半透明還原強度',0,1,.01,1]];
 const effectDefaults=Object.fromEntries(effectFields.map(([n,l,min,max,step,v])=>[n,v]));
 function effectValues(c){return Object.fromEntries(effectFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v]));}
-const preciseAlgorithm=c=>c.algorithm==='effects'?'effects':c.algorithm==='precise'?'precise':'legacy';
+/* KEY_V41: arbitrary matte recovery, independent from V4. */
+const mixFields=[['mixTolerance','V4.1 去背容差',.005,.60,.005,.14],['mixFeather','V4.1 邊緣羽化',.004,.30,.004,.08],['mixChoke','V4.1 邊緣收縮（原片像素）',0,3,.25,.25],['mixProtect','V4.1 異色前景保護',0,1,.01,.8],['mixSpillRadius','V4.1 色邊檢查範圍（原片像素）',1,6,.5,4],['mixSpill','V4.1 色邊抑制',0,1,.01,1],['mixRecovery','V4.1 半透明還原強度',0,1,.01,1],['mixGuideStrength','V4.1 參考光色引導',0,1,.01,0]];
+const mixDefaults={...Object.fromEntries(mixFields.map(([n,l,min,max,step,v])=>[n,v])),mixGuide:null,mixGuard:null};
+const cleanHex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v.toUpperCase():null;
+function mixValues(c){return {...Object.fromEntries(mixFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v])),mixGuide:cleanHex(c.mixGuide),mixGuard:cleanHex(c.mixGuard)};}
+const preciseAlgorithm=c=>c.algorithm==='arbitrary'?'arbitrary':c.algorithm==='effects'?'effects':c.algorithm==='precise'?'precise':'legacy';
+function mixColorValues(c,mode){
+ const f=mixValues(c);
+ const rgb=v=>v?[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255):[0,0,0];
+ return {guideColor:rgb(mode===5?f.mixGuide:null),guardColor:rgb(mode===5?f.mixGuard:null)};
+}
+
 function shaderValues(c,mode){
- if(mode!==4)return {...preciseValues(c),recovery:0};
+ if(mode===5){const f=mixValues(c);return {tolerance:f.mixTolerance,feather:f.mixFeather,choke:f.mixChoke,protect:f.mixProtect,spillRadius:f.mixSpillRadius,spill:f.mixSpill,recovery:f.mixRecovery,guideEnabled:f.mixGuide?1:0,guardEnabled:f.mixGuard?1:0,guideStrength:f.mixGuideStrength};}
+
+ if(mode!==4)return {...preciseValues(c),recovery:0,guideEnabled:0,guardEnabled:0,guideStrength:0};
  const f=effectValues(c);
- return {tolerance:f.fxTolerance,feather:f.fxFeather,choke:f.fxChoke,protect:f.fxProtect,spillRadius:f.fxSpillRadius,spill:f.fxSpill,recovery:f.fxRecovery};
+ return {tolerance:f.fxTolerance,feather:f.fxFeather,choke:f.fxChoke,protect:f.fxProtect,spillRadius:f.fxSpillRadius,spill:f.fxSpill,recovery:f.fxRecovery,guideEnabled:0,guardEnabled:0,guideStrength:0};
 }
 function effectSupported(hex){
  if(!hex||!/^#[0-9a-f]{6}$/i.test(hex))return false;
@@ -29,9 +42,9 @@ function normalizedKeyColor(v,fallback=null){return validKeyColor(v)?(v===null?n
 function keyColorInfo(g,c){
  const color=normalizedKeyColor(c.keyColor,g==='zeus'?LEGACY_GREEN:null);
  const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255):[0,0,0];
- return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='effects'?4:preciseAlgorithm(c)==='precise'?3:2,rgb};
+ return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='arbitrary'?5:preciseAlgorithm(c)==='effects'?4:preciseAlgorithm(c)==='precise'?3:2,rgb};
 }
-function baseConfig(g){return {...defaults,...preciseDefaults,...effectDefaults,algorithm:'legacy',...(g.key==='zeus'?{}:{safeMin:.3,safeMax:.9}),keyColor:normalizedKeyColor(g.keyColor,g.key==='zeus'?LEGACY_GREEN:null)};}
+function baseConfig(g){return {...defaults,...preciseDefaults,...effectDefaults,...mixDefaults,algorithm:'legacy',...(g.key==='zeus'?{}:{safeMin:.3,safeMax:.9}),keyColor:normalizedKeyColor(g.keyColor,g.key==='zeus'?LEGACY_GREEN:null)};}
 let rawPos,rawQuat,rawScale;let worldPoint,camQuat;let ar,THREE,running=false,busy=false,active=null,entries=[];
 let ready=false, initFailed=false, preferredSound=true, fadeTimer;
 try{preferredSound=localStorage.getItem('webar-sound')!=='off'}catch{}
@@ -111,9 +124,9 @@ async function load(e){if(e.mesh)return;if(e.loading)return e.loading;
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('影片載入逾時')),20000);v.onloadeddata=()=>{clearTimeout(timer);resolve()};v.onerror=()=>{clearTimeout(timer);reject(Error('請確認 videos/'+e.g.key+'.mp4 存在且可播放'))};v.src=GreekAssets.url('./videos/'+e.g.key+'.mp4');v.load();});
  const tex=new THREE.VideoTexture(v);tex.colorSpace=THREE.SRGBColorSpace;
  const color=keyColorInfo(e.g.key,configs[e.g.key]);
- const mat=new THREE.ShaderMaterial({uniforms:{videoMap:{value:tex},fade:{value:0},key:{value:configs[e.g.key].key},edge:{value:configs[e.g.key].edge},spill:{value:configs[e.g.key].spill},keyMode:{value:color.mode},screenColor:{value:new THREE.Vector3(...color.rgb)},keyTexel:{value:new THREE.Vector2(1/v.videoWidth,1/v.videoHeight)},maskView:{value:0},...Object.fromEntries(Object.entries(shaderValues(configs[e.g.key],color.mode)).map(([n,value])=>[n,{value}]))},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ const mat=new THREE.ShaderMaterial({uniforms:{videoMap:{value:tex},fade:{value:0},key:{value:configs[e.g.key].key},edge:{value:configs[e.g.key].edge},spill:{value:configs[e.g.key].spill},keyMode:{value:color.mode},screenColor:{value:new THREE.Vector3(...color.rgb)},keyTexel:{value:new THREE.Vector2(1/v.videoWidth,1/v.videoHeight)},maskView:{value:0},...Object.fromEntries(Object.entries(shaderValues(configs[e.g.key],color.mode)).map(([n,value])=>[n,{value}])),...Object.fromEntries(Object.entries(mixColorValues(configs[e.g.key],color.mode)).map(([n,value])=>[n,{value:new THREE.Vector3(...value)}]))},transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
- fragmentShader:`uniform sampler2D videoMap;uniform float fade;uniform float key;uniform float edge;uniform float spill;uniform float keyMode;uniform vec3 screenColor;varying vec2 vUv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView,recovery;
+ fragmentShader:`uniform sampler2D videoMap;uniform float fade;uniform float key;uniform float edge;uniform float spill;uniform float keyMode;uniform vec3 screenColor;varying vec2 vUv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView,recovery,guideEnabled,guardEnabled,guideStrength;uniform vec3 guideColor,guardColor;
 vec3 chroma(vec3 rgb){return rgb-vec3(dot(rgb,vec3(0.3333333)));}
 float customAlpha(vec3 c,vec3 screen,float key,float edge){
  vec3 d=c-screen;
@@ -207,11 +220,73 @@ void effectKey(vec2 pos,inout vec3 c,out float a){
  c=a>0.0001?clamp(premul/a,0.0,1.0):vec3(0.0);
 }
 
+
+float alphaBound(vec3 c,vec3 s){
+ vec3 positive=(c-s)/max(vec3(0.04),1.0-s);
+ vec3 negative=(s-c)/max(vec3(0.04),s);
+ vec3 bound=max(positive,negative);
+ return clamp(max(bound.r,max(bound.g,bound.b)),0.0,1.0);
+}
+float hueMatch(vec3 c,vec3 k){
+ vec3 a=chroma(c),b=chroma(k);
+ return dot(a,b)/max(length(a)*length(b),0.0001);
+}
+void arbitraryKey(vec2 pos,inout vec3 c,out float a){
+ vec3 original=c;
+ preciseKey(pos,c,a);
+ if(recovery<=0.0) return;
+ vec3 s=screenColor;
+ vec3 delta=original-s;
+ float dist=length(delta);
+ // Optional user-selected foreground hue overrides color reconstruction only for confidently opaque pixels.
+ if(guardEnabled>0.5 && a>=0.995 && dist>0.09){
+   float h=hueMatch(original,guardColor);
+   vec3 gp=vec3(guardColor.r-guardColor.g,guardColor.r-guardColor.b,guardColor.g-guardColor.b);
+   vec3 sp=vec3(s.r-s.g,s.r-s.b,s.g-s.b);
+   vec3 cp=vec3(original.r-original.g,original.r-original.b,original.g-original.b);
+   vec3 opposed=step(gp*sp,vec3(-0.002))*step(vec3(0.0015),gp*cp);
+   float orderGuard=max(opposed.r,max(opposed.g,opposed.b));
+   if(length(chroma(original))>0.045 && ((h>0.93 && h>hueMatch(original,s)+0.025)||orderGuard>0.5)){c=original;a=1.0;return;}
+ }
+ float bound=alphaBound(original,s);
+ float sat=length(chroma(s));
+ float alignment=hueMatch(original,s);
+ // For an achromatic matte use neutral-color proximity instead of undefined hue.
+ float hueGate=sat>0.035?smoothstep(mix(0.65,0.86,protect),0.98,alignment):1.0-smoothstep(0.035,0.16,length(chroma(original)));
+ float generic=hueGate*(1.0-smoothstep(0.42,0.70,dist));
+ float gs=guideEnabled>0.5?clamp(guideStrength,0.0,1.0):0.0;
+ vec3 baseColor=a>=0.999?original:c;
+ // V4.1 generic mode: infer a feasible opacity and unmix only near the key hue.
+ float genericW=generic*(1.0-gs)*recovery;
+ float genericA=min(a,bound);
+ vec3 genericColor=clamp((original-(1.0-bound)*s)/max(bound,0.004),0.0,1.0);
+ vec3 premul=mix(baseColor*a,genericColor*genericA,genericW);
+ float outA=mix(a,genericA,genericW);
+ // Guide mode uses a user-selected effect color as a compositing trajectory, not a global tint.
+ // This distinguishes gold glow from dark red fabric even when the matte is pink.
+ if(gs>0.0){
+   vec3 dir=guideColor-s;
+   float denom=dot(dir,dir);
+   if(denom>0.012){
+    float t=clamp(dot(delta,dir)/denom,0.0,1.0);
+    float residual=length(delta-t*dir);
+    if(a>=0.999 && t>=0.88 && residual<0.13){c=original;return;}
+    float w=smoothstep(0.035,0.10,t)*(1.0-smoothstep(0.035,0.13,residual))*(1.0-smoothstep(0.84,0.99,t))*gs*recovery;
+    float ma=max(t,bound);
+    vec3 restored=clamp((original-(1.0-ma)*s)/max(ma,0.004),0.0,1.0);
+    premul=mix(premul,restored*ma,w);
+    outA=mix(outA,ma,w);
+   }
+ }
+ a=outA;c=a>0.0001?clamp(premul/a,0.0,1.0):vec3(0.0);
+}
+
 void main(){vec3 c=texture2D(videoMap,vUv).rgb;float a=1.0;
 if(keyMode==1.0){float excess=c.g-max(c.r,c.b);a=1.0-smoothstep(key,key+edge,excess);c.g=mix(c.g,min(c.g,max(c.r,c.b)),(1.0-a)*spill);}
 else if(keyMode==2.0){a=customAlpha(c,screenColor,key,edge);c=customDespill(c,screenColor,a,spill);}
 else if(keyMode==3.0){preciseKey(vUv,c,a);}
 else if(keyMode==4.0){effectKey(vUv,c,a);}
+else if(keyMode==5.0){arbitraryKey(vUv,c,a);}
 if(maskView>0.5){gl_FragColor=vec4(vec3(a),1.0);return;}
 // VideoTexture samples are sRGB-encoded in this custom shader (Three r160).
 // Key in video color space, then decode once before output conversion.
@@ -238,7 +313,7 @@ async function start(event){if(!event?.isTrusted||!ready||!ar||busy||running)ret
  }else{e.poseReady=false;}
  }
  e.stable.visible=e.found&&e.anchor.group.visible&&e.poseReady&&!!e.mesh&&(!e.ended||now-e.fadeOut<400);
- if(e.mesh){const t=Math.max(0,Math.min(1,(now-e.t)/1300)),k=1-Math.pow(1-t,3);e.pivot.position.set(0,0,0);e.pivot.rotation.set(0,0,0);e.pivot.scale.setScalar(cfg.scale*(1+.12*k));if(e.stable.visible){safeSize(e);if(!studio)e.pivot.scale.multiplyScalar(viewer.size);}for(const n of ['key','edge','spill'])e.mesh.material.uniforms[n].value=cfg[n];const color=keyColorInfo(e.g.key,cfg);e.mesh.material.uniforms.keyMode.value=color.mode;e.mesh.material.uniforms.screenColor.value.set(...color.rgb);for(const [n,val] of Object.entries(shaderValues(cfg,color.mode)))e.mesh.material.uniforms[n].value=val;e.mesh.material.uniforms.maskView.value=studio&&studioMask?1:0;e.mesh.material.uniforms.fade.value=e.ended?Math.max(0,(e.endOpacity??1)*(1-(now-e.fadeOut)/400)):e.fadeIn==null?0:Math.min(1,(now-e.fadeIn)/400);}
+ if(e.mesh){const t=Math.max(0,Math.min(1,(now-e.t)/1300)),k=1-Math.pow(1-t,3);e.pivot.position.set(0,0,0);e.pivot.rotation.set(0,0,0);e.pivot.scale.setScalar(cfg.scale*(1+.12*k));if(e.stable.visible){safeSize(e);if(!studio)e.pivot.scale.multiplyScalar(viewer.size);}for(const n of ['key','edge','spill'])e.mesh.material.uniforms[n].value=cfg[n];const color=keyColorInfo(e.g.key,cfg);e.mesh.material.uniforms.keyMode.value=color.mode;e.mesh.material.uniforms.screenColor.value.set(...color.rgb);for(const [n,val] of Object.entries(shaderValues(cfg,color.mode)))e.mesh.material.uniforms[n].value=val;for(const [n,val] of Object.entries(mixColorValues(cfg,color.mode)))e.mesh.material.uniforms[n].value.set(...val);e.mesh.material.uniforms.maskView.value=studio&&studioMask?1:0;e.mesh.material.uniforms.fade.value=e.ended?Math.max(0,(e.endOpacity??1)*(1-(now-e.fadeOut)/400)):e.fadeIn==null?0:Math.min(1,(now-e.fadeIn)/400);}
  }}ar.renderer.render(ar.scene,ar.camera);});}catch(e){running=false;active=null;for(const entry of entries)resetEntry(entry);try{ar.stop()}catch{}status('相機啟動失敗：'+e.message);entryMode(true);entryState('重新嘗試',false,cameraError(e));}finally{busy=false;if(document.hidden)stop();}}
 function stop(){if(!running)return;lesson.close(false);running=false;animationPaused=false;syncPause();active=null;ar.renderer.setAnimationLoop(null);try{ar.stop()}catch{}for(const e of entries){resetEntry(e);e.anchor.group.visible=false;} clearTimeout(fadeTimer);$('welcome').classList.remove('ar-leaving');$('welcome').hidden=false;entryMode(true);$('stop').hidden=true;$('sound').hidden=true;if(!studio)$('studioToggle').hidden=true;$('studioToggle').setAttribute('aria-expanded','false');$('studio').hidden=true;sound=preferredSound;syncSound();for(const e of entries)if(e.video)e.video.muted=true;$('guide').hidden=true;entryState('開始 AR 體驗');status('相機已停止');}
 $('sound').onclick=()=>{if(teaching)return;sound=!sound;rememberSound();syncSound();if(active?.video){active.video.muted=!sound;if(canPlay(active)&&active.video.paused)play(active);}};
@@ -259,7 +334,7 @@ function setupViewer(){
  const close=document.createElement('button');close.textContent='完成';close.onclick=()=>{show(false);toggle.focus({preventScroll:true});};panel.append(reset,close);
 }
 function setupStudio(gods){const panel=$('studio');$('studioToggle').hidden=false;$('studioToggle').onclick=()=>panel.hidden=!panel.hidden;
- const fields=[['scale','大小',.3,3,.01],['safeMin','安全最小比例',.1,.95,.01],['safeMax','安全最大比例',.4,1,.01],['x','左右',-.8,.8,.01],['y','上下',-.8,.8,.01],['depth','深度',0,.8,.01],['key','去背門檻',0,.5,.01],['edge','邊緣柔化',.01,.5,.01],['spill','色邊抑制',0,1,.01],...preciseFields,...effectFields];
+ const fields=[['scale','大小',.3,3,.01],['safeMin','安全最小比例',.1,.95,.01],['safeMax','安全最大比例',.4,1,.01],['x','左右',-.8,.8,.01],['y','上下',-.8,.8,.01],['depth','深度',0,.8,.01],['key','去背門檻',0,.5,.01],['edge','邊緣柔化',.01,.5,.01],['spill','色邊抑制',0,1,.01],...preciseFields,...effectFields,...mixFields];
  const controls=[];
  // Color picker + exact HEX; empty is intentional no-key mode.
  const colorRow=document.createElement('div'),colorLabel=document.createElement('label'),picker=document.createElement('input'),hex=document.createElement('input'),hint=document.createElement('small'),disable=document.createElement('button');
@@ -268,17 +343,23 @@ function setupStudio(gods){const panel=$('studio');$('studioToggle').hidden=fals
  disable.type='button';disable.textContent='不去背';hint.style.display='block';hint.setAttribute('aria-live','polite');
  colorLabel.textContent='色幕顏色 ';colorLabel.append(picker,hex);colorRow.append(colorLabel,disable,hint);panel.insertBefore(colorRow,$('studioActions'));
  const algoRow=document.createElement('label'),algo=document.createElement('select');
- algo.setAttribute('aria-label','去背演算法');algo.add(new Option('原版（相容既有設定）','legacy'));algo.add(new Option('精準版 V3','precise'));algo.add(new Option('半透明特效還原 V4','effects'));algoRow.append('去背演算法 ',algo);panel.insertBefore(algoRow,$('studioActions'));
+ algo.setAttribute('aria-label','去背演算法');algo.add(new Option('原版（相容既有設定）','legacy'));algo.add(new Option('精準版 V3','precise'));algo.add(new Option('半透明特效還原 V4','effects'));algo.add(new Option('任意色幕半透明還原 V4.1','arbitrary'));algoRow.append('去背演算法 ',algo);panel.insertBefore(algoRow,$('studioActions'));
  const maskRow=document.createElement('label'),mask=document.createElement('input');mask.type='checkbox';maskRow.append(mask,' 黑白遮罩預覽（不儲存）');panel.insertBefore(maskRow,$('studioActions'));mask.onchange=()=>studioMask=mask.checked;
- algo.onchange=()=>{cfg.algorithm=algo.value;Object.assign(cfg,preciseValues(cfg),effectValues(cfg));controls.forEach(f=>f());};
+ algo.onchange=()=>{cfg.algorithm=algo.value;Object.assign(cfg,preciseValues(cfg),effectValues(cfg),mixValues(cfg));controls.forEach(f=>f());};
  controls.push(()=>{algo.value=preciseAlgorithm(cfg);algo.disabled=selectedKey==='zeus'&&cfg.keyColor===LEGACY_GREEN;});
  
- function syncColor(){hex.value=cfg.keyColor||'';picker.value=cfg.keyColor||'#000000';hex.removeAttribute('aria-invalid');const mode=keyColorInfo(selectedKey,cfg).mode;hint.textContent=mode===0?'未設定色幕，不移除背景':mode===1?'宙斯原始綠幕演算法':mode===4?(effectSupported(cfg.keyColor)?'V4：還原混入色幕的半透明特效；保護非色幕色相':'V4：此色幕非近飽和 RGB/CMY，暫使用 V3 去背核心') :mode===3?'精準版：先校正容差／羽化，再微調收縮與色邊':'自訂色幕原版：可切換精準版';}
+ function syncColor(){hex.value=cfg.keyColor||'';picker.value=cfg.keyColor||'#000000';hex.removeAttribute('aria-invalid');const mode=keyColorInfo(selectedKey,cfg).mode;hint.textContent=mode===0?'未設定色幕，不移除背景':mode===1?'宙斯原始綠幕演算法':mode===5?'V4.1：任意色幕還原；可選光色引導與前景保護色':mode===4?(effectSupported(cfg.keyColor)?'V4：還原混入色幕的半透明特效；保護非色幕色相':'V4：此色幕非近飽和 RGB/CMY，暫使用 V3 去背核心') :mode===3?'精準版：先校正容差／羽化，再微調收縮與色邊':'自訂色幕原版：可切換精準版';}
  function setColor(v){cfg.keyColor=v;controls.forEach(f=>f());}
  picker.oninput=()=>setColor(picker.value.toUpperCase());
  hex.onchange=()=>{const v=hex.value.trim();if(!v){setColor(null);return;}if(/^#?[0-9a-f]{6}$/i.test(v)){setColor(('#'+v.replace(/^#/,'' )).toUpperCase());return;}hex.setAttribute('aria-invalid','true');hint.textContent='請輸入六位 HEX，例如 #088FEC（尚未套用）';};
  disable.onclick=()=>setColor(null);controls.push(syncColor);syncColor();
- for(const [n,label,min,max,step] of fields){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';Object.assign(input,{min,max,step,value:cfg[n]});row.append(label,' ',out,input);panel.insertBefore(row,$('studioActions'));const num=document.createElement('input');num.type='number';num.setAttribute('aria-label',label+' 數值');Object.assign(num,{min,max,step});num.style.cssText='width:78px;max-width:100%;margin-left:6px';row.append(num);input.setAttribute('aria-label',label);const isPrecise=n in preciseDefaults,isEffect=n in effectDefaults;const sync=()=>{const m=keyColorInfo(selectedKey,cfg).mode,chosen=selectedKey==='zeus'&&cfg.keyColor===LEGACY_GREEN?'legacy':preciseAlgorithm(cfg);row.hidden=isEffect?chosen!=='effects':isPrecise?chosen!=='precise':(chosen==='effects'&&['key','edge','spill'].includes(n))||(chosen==='precise'&&['key','edge'].includes(n));row.style.display=row.hidden?'none':'';const value=isEffect?effectValues(cfg)[n]:isPrecise?preciseValues(cfg)[n]:cfg[n];input.value=value;num.value=value;out.textContent=Number(value).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')};const change=value=>{if(!Number.isFinite(value)){sync();return;}cfg[n]=Math.max(min,Math.min(max,value));if(n==='safeMin'&&cfg.safeMin>cfg.safeMax)cfg.safeMax=cfg.safeMin;if(n==='safeMax'&&cfg.safeMax<cfg.safeMin)cfg.safeMin=cfg.safeMax;controls.forEach(f=>f())};input.oninput=()=>change(Number(input.value));num.onchange=()=>change(num.value.trim()===''?NaN:Number(num.value));controls.push(sync);sync();}
+ for(const [n,label] of [['mixGuide','V4.1 參考光色 HEX（選填）'],['mixGuard','V4.1 前景保護色 HEX（選填）']]){
+  const row=document.createElement('label'),inp=document.createElement('input');inp.type='text';inp.placeholder='#RRGGBB 或留白';inp.maxLength=7;inp.style.cssText='width:130px;max-width:100%';row.append(label,' ',inp);panel.insertBefore(row,$('studioActions'));
+  const synced=()=>{row.hidden=keyColorInfo(selectedKey,cfg).mode!==5;row.style.display=row.hidden?'none':'';inp.value=cleanHex(cfg[n])||'';};controls.push(synced);
+  inp.onchange=()=>{const t=inp.value.trim();if(t&&!/^#?[0-9a-f]{6}$/i.test(t)){inp.value=cleanHex(cfg[n])||'';return;}cfg[n]=t?('#'+t.replace(/^#/,'')).toUpperCase():null;synced();};synced();
+ }
+ 
+ for(const [n,label,min,max,step] of fields){const row=document.createElement('label'),out=document.createElement('output'),input=document.createElement('input');input.type='range';Object.assign(input,{min,max,step,value:cfg[n]});row.append(label,' ',out,input);panel.insertBefore(row,$('studioActions'));const num=document.createElement('input');num.type='number';num.setAttribute('aria-label',label+' 數值');Object.assign(num,{min,max,step});num.style.cssText='width:78px;max-width:100%;margin-left:6px';row.append(num);input.setAttribute('aria-label',label);const isPrecise=n in preciseDefaults,isEffect=n in effectDefaults,isMix=n in mixDefaults;const sync=()=>{const m=keyColorInfo(selectedKey,cfg).mode,chosen=selectedKey==='zeus'&&cfg.keyColor===LEGACY_GREEN?'legacy':preciseAlgorithm(cfg);row.hidden=isMix?chosen!=='arbitrary':isEffect?chosen!=='effects':isPrecise?chosen!=='precise':(['effects','arbitrary'].includes(chosen)&&['key','edge','spill'].includes(n))||(chosen==='precise'&&['key','edge'].includes(n));row.style.display=row.hidden?'none':'';const value=isMix?mixValues(cfg)[n]:isEffect?effectValues(cfg)[n]:isPrecise?preciseValues(cfg)[n]:cfg[n];input.value=value;num.value=value;out.textContent=Number(value).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')};const change=value=>{if(!Number.isFinite(value)){sync();return;}cfg[n]=Math.max(min,Math.min(max,value));if(n==='safeMin'&&cfg.safeMin>cfg.safeMax)cfg.safeMax=cfg.safeMin;if(n==='safeMax'&&cfg.safeMax<cfg.safeMin)cfg.safeMin=cfg.safeMax;controls.forEach(f=>f())};input.oninput=()=>change(Number(input.value));num.onchange=()=>change(num.value.trim()===''?NaN:Number(num.value));controls.push(sync);sync();}
  const loop=$('loop');loop.checked=cfg.loop;loop.onchange=()=>{cfg.loop=loop.checked;for(const e of entries)if(e.g.key===selectedKey&&e.video)e.video.loop=cfg.loop;}; const title=panel.querySelector('strong');syncStudio=()=>{title.textContent=gods.find(g=>g.key===selectedKey).name+' WebAR Studio';controls.forEach(f=>f());loop.checked=cfg.loop;$('studioNote').textContent='目前校正：'+selectedKey+'；匯出後放入 ar/ 資料夾。';};syncStudio();
  $('reset').onclick=()=>{cfg=configs[selectedKey]=baseConfig(gods.find(g=>g.key===selectedKey));controls.forEach(f=>f());loop.checked=cfg.loop;loop.onchange();};
  $('save').onclick=()=>{try{localStorage.setItem(selectedKey+'-studio',JSON.stringify(cfg));$('studioNote').textContent='已儲存在本裝置的調整模式';}catch{$('studioNote').textContent='儲存失敗，請使用匯出';}};
