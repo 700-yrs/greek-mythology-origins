@@ -4,13 +4,18 @@ function bar(v,stop,full){const b=document.createElement('div');b.className='pla
 const intro=$('introVideo'),screen=$('introScreen'),ib=bar(intro,null,screen);ib.classList.add('intro-transport');screen.append(ib);let timer;const reveal=()=>{ib.classList.add('reveal');clearTimeout(timer);if(matchMedia('(hover:none)').matches)timer=setTimeout(()=>{if(!ib.matches(':focus-within'))ib.classList.remove('reveal')},3000)};screen.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(innerHeight-e.clientY<=80||ib.contains(e.target))reveal();else if(!ib.matches(':focus-within'))ib.classList.remove('reveal')});screen.addEventListener('pointerleave',()=>ib.classList.remove('reveal'));intro.addEventListener('click',()=>{if(matchMedia('(hover:none)').matches)reveal()});new MutationObserver(()=>{if(!screen.classList.contains('is-playing'))ib.classList.remove('reveal')}).observe(screen,{attributes:true,attributeFilter:['class']});
 const frame=document.querySelector('.stage>.figure'),img=$('figure'),v=document.createElement('video'),canvas=document.createElement('canvas');v.playsInline=true;v.preload='metadata';canvas.className='god-motion';frame.append(canvas);const trigger=document.createElement('button');trigger.type='button';trigger.className='motion-trigger';trigger.innerHTML='<span>▷ 點擊人物・喚醒神祇</span>';frame.append(trigger);const msg=document.createElement('div');msg.className='motion-message';msg.hidden=true;frame.append(msg);let running=false,raf=0,token=0,gl,tex,program,settings={},available=[],source='',checkId=0,failed=false;const preview=new URLSearchParams(location.search).has('motionPreview')&&parent!==window;const overlay=document.createElement('div');overlay.className='god-performance';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','神祇自我介紹');const close=document.createElement('button');close.className='performance-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','關閉演出');overlay.append(close);document.body.append(overlay);let previousFocus=null;const viewport=document.querySelector('.viewport');const defaults={scale:100,x:0,y:0,key:.01,edge:.25,spill:.74};const key=()=>gods[active].key;/* GALLERY_COLOR_V2: independent gallery settings */ let previewDevice=null;
 // Per-god screen color. null = unconfigured / no key; missing Zeus = legacy green.
+/* KEY_V3: explicit opt-in; old settings remain legacy. */
+const preciseFields=[['tolerance','精準去背容差',.005,.60,.005,.13],['feather','精準邊緣羽化',.004,.30,.004,.08],['choke','邊緣收縮（原片像素）',0,3,.25,.75],['protect','異色前景保護',0,1,.01,.65],['spillRadius','色邊檢查範圍（原片像素）',1,6,.5,3]];
+const preciseDefaults=Object.fromEntries(preciseFields.map(([n,l,min,max,step,v])=>[n,v]));
+function preciseValues(c){return Object.fromEntries(preciseFields.map(([n,l,min,max,step,v])=>[n,typeof c[n]==='number'&&Number.isFinite(c[n])?Math.max(min,Math.min(max,c[n])):v]));}
+const preciseAlgorithm=c=>c.algorithm==='precise'?'precise':'legacy';
 const LEGACY_GREEN='#20CC37';
 const validKeyColor=v=>v===null||typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 function normalizedKeyColor(v,fallback=null){return validKeyColor(v)?(v===null?null:v.toUpperCase()):fallback;}
 function keyColorInfo(g,c){
  const color=normalizedKeyColor(c.keyColor,g==='zeus'?LEGACY_GREEN:null);
  const rgb=color?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255):[0,0,0];
- return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:2,rgb};
+ return {mode:color===null?0:g==='zeus'&&color===LEGACY_GREEN?1:preciseAlgorithm(c)==='precise'?3:2,rgb};
 }
 // Gallery color and tolerance are independent of AR. Defaults are only used for old files.
 const fallbackColor=k=>k==='zeus'?LEGACY_GREEN:k==='hera'?'#088FEC':null;
@@ -40,7 +45,7 @@ function showView(open){viewPanel.hidden=!open;viewButton.setAttribute('aria-exp
 viewButton.onclick=()=>showView(viewPanel.hidden);viewPanel.querySelector('.view-done').onclick=()=>showView(false);viewPanel.querySelector('.view-reset').onclick=()=>{viewPrefs=viewDefaults();applyView();saveView();};for(const input of viewInputs)input.oninput=()=>{viewPrefs[input.dataset.view]=+input.value;applyView();saveView();};
 let lastViewKey=viewKey();window.addEventListener('resize',()=>{if(viewKey()!==lastViewKey){lastViewKey=viewKey();loadView();}});
 
-function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;
+function setup(){if(gl)return;gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)throw Error('裝置不支援即時去背');const shader=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.,1.);}'));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D videoMap;uniform float key,edge,spill,keyMode;uniform vec3 screenColor;varying vec2 uv;uniform vec2 keyTexel;uniform float tolerance,feather,choke,protect,spillRadius,maskView;
 vec3 chroma(vec3 rgb){return rgb-vec3(dot(rgb,vec3(0.3333333)));}
 float customAlpha(vec3 c,vec3 screen,float key,float edge){
  vec3 d=c-screen;
@@ -59,12 +64,58 @@ vec3 customDespill(vec3 c,vec3 screen,float a,float spill){
  float amount=excess*(1.0-a)*clamp(spill,0.0,1.0);
  return clamp(c-axis*amount,0.0,1.0);
 }
+
+float preciseDistance(vec3 c){
+ vec3 sc=chroma(screenColor), cc=chroma(c), d=c-screenColor;
+ float sat=length(sc);
+ float lum=dot(d,vec3(0.3333333));
+ float dist=length(vec2(length(cc-sc),lum*mix(1.0,0.38,smoothstep(0.03,0.22,sat))));
+ // Different-hue saturated foreground is harder to remove, even near the threshold.
+ float hueDiff=0.0;
+ if(sat>0.025 && length(cc)>0.04) hueDiff=1.0-clamp(dot(cc,sc)/(length(cc)*sat),0.0,1.0);
+ return dist+protect*hueDiff*min(length(cc),0.5)*0.6;
+}
+float preciseAlpha(vec3 c){
+ return smoothstep(tolerance,tolerance+max(0.004,feather),preciseDistance(c));
+}
+float neighborMin(vec2 pos,float radius){
+ vec2 d=keyTexel*radius;
+ float a=preciseAlpha(texture2D(videoMap,pos+vec2(d.x,0.0)).rgb);
+ a=min(a,preciseAlpha(texture2D(videoMap,pos-vec2(d.x,0.0)).rgb));
+ a=min(a,preciseAlpha(texture2D(videoMap,pos+vec2(0.0,d.y)).rgb));
+ a=min(a,preciseAlpha(texture2D(videoMap,pos-vec2(0.0,d.y)).rgb));
+ return a;
+}
+void preciseKey(vec2 pos,inout vec3 c,out float a){
+ float original=preciseAlpha(c);
+ a=original;
+ if(choke>0.0){
+   float n=neighborMin(pos,max(1.0,choke));
+   a=mix(original,min(original,n),min(choke,1.0));
+ }
+ // Look beyond the semi-transparent pixels: a coloured opaque contour can also spill.
+ float nearAlpha=neighborMin(pos,max(1.0,spillRadius));
+ float zone=max(1.0-original,(1.0-nearAlpha)*0.90);
+ vec3 axis=chroma(screenColor);
+ float len=length(axis);
+ if(len>0.025 && spill>0.0){
+   axis/=len;
+   vec3 cc=chroma(c);
+   float excess=max(0.0,dot(cc,axis));
+   float alignment=excess/max(length(cc),0.001);
+   float hueGate=smoothstep(0.12+protect*0.35,0.85,alignment);
+   c=clamp(c-axis*excess*zone*hueGate*spill,0.0,1.0);
+ }
+}
+
 void main(){vec3 c=texture2D(videoMap,uv).rgb;float a=1.0;vec3 restored=c;
 if(keyMode==1.0){vec3 screen=vec3(0.125,0.800,0.216);float excess=max(0.0,c.g-max(c.r,c.b));float ratio=clamp(excess/0.584,0.0,1.0);float low=0.008+key*0.045;float high=0.89+key*0.12;float m=clamp((ratio-low)/(high-low),0.0,1.0);float soft=smoothstep(0.0,1.0,m);m=mix(m,soft,clamp(edge,0.0,0.5));a=1.0-m;restored=clamp((c-m*screen)/max(a,0.015),0.0,1.0);float gcap=max(restored.r,restored.b);restored.g=mix(restored.g,min(restored.g,gcap),spill);}
 else if(keyMode==2.0){a=customAlpha(c,screenColor,key,edge);restored=customDespill(c,screenColor,a,spill);}
+else if(keyMode==3.0){preciseKey(uv,restored,a);}
+if(maskView>0.5){gl_FragColor=vec4(vec3(a),1.0);return;}
 gl_FragColor=vec4(restored*a,a);}
 `));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('去背初始化失敗');gl.useProgram(program);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);for(const n of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,n,gl.CLAMP_TO_EDGE);for(const n of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,n,gl.LINEAR);}
-function draw(){if(!running)return;try{if(v.readyState>=2){const c=config();canvas.width!==v.videoWidth&&(canvas.width=v.videoWidth);canvas.height!==v.videoHeight&&(canvas.height=v.videoHeight);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);for(const n of ['key','edge','spill'])gl.uniform1f(gl.getUniformLocation(program,n),n==='edge'?Math.max(.001,c[n]):c[n]);const color=keyColorInfo(key(),c);gl.uniform1f(gl.getUniformLocation(program,'keyMode'),color.mode);gl.uniform3fv(gl.getUniformLocation(program,'screenColor'),color.rgb);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);canvas.style.transform=preview?`translate(${c.x}px,${c.y}px) scale(${c.scale/100})`:'translate(var(--performance-x,0vw),var(--performance-y,0vh)) scale(var(--performance-scale,1))';frame.classList.add('motion-playing');if(!preview){img.classList.add('performance-portrait-hidden');overlay.classList.add('has-frame');}}raf=requestAnimationFrame(draw)}catch(e){stop();notice('影片去背失敗')}}
+function draw(){if(!running)return;try{if(v.readyState>=2){const c=config();canvas.width!==v.videoWidth&&(canvas.width=v.videoWidth);canvas.height!==v.videoHeight&&(canvas.height=v.videoHeight);gl.viewport(0,0,canvas.width,canvas.height);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);for(const n of ['key','edge','spill'])gl.uniform1f(gl.getUniformLocation(program,n),n==='edge'?Math.max(.001,c[n]):c[n]);const color=keyColorInfo(key(),c);gl.uniform1f(gl.getUniformLocation(program,'keyMode'),color.mode);gl.uniform3fv(gl.getUniformLocation(program,'screenColor'),color.rgb);for(const [n,val] of Object.entries(preciseValues(c)))gl.uniform1f(gl.getUniformLocation(program,n),val);gl.uniform2f(gl.getUniformLocation(program,'keyTexel'),1/v.videoWidth,1/v.videoHeight);gl.uniform1f(gl.getUniformLocation(program,'maskView'),0);gl.disable(gl.BLEND);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);canvas.style.transform=preview?`translate(${c.x}px,${c.y}px) scale(${c.scale/100})`:'translate(var(--performance-x,0vw),var(--performance-y,0vh)) scale(var(--performance-scale,1))';frame.classList.add('motion-playing');if(!preview){img.classList.add('performance-portrait-hidden');overlay.classList.add('has-frame');}}raf=requestAnimationFrame(draw)}catch(e){stop();notice('影片去背失敗')}}
 function notice(t){msg.textContent=t;msg.hidden=false;setTimeout(()=>msg.hidden=true,2500)}function stop(){token++;running=false;cancelAnimationFrame(raf);v.pause();v.removeAttribute('src');v.load();frame.classList.remove('motion-playing');img.classList.remove('performance-portrait-hidden');mb.hidden=true;trigger.hidden=!available.includes(key());if(!overlay.hidden){overlay.hidden=true;showView(false);overlay.classList.remove('has-frame');viewport.inert=false;document.body.classList.remove('performance-open');previousFocus?.focus();previousFocus=null;}}const mb=bar(v,null,null);mb.classList.add('motion-bar');mb.hidden=true;frame.append(mb);if(!preview){overlay.append(canvas,mb,viewButton,viewPanel);loadView();close.onclick=stop;overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(!viewPanel.hidden)showView(false);else stop();}if(e.key==='Tab'){const a=[...overlay.querySelectorAll('button,input')].filter(x=>!x.disabled&&!x.closest('[hidden]'));if(!a.length)return;if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus()}}});}async function update(){const id=++checkId,k=key();available=[];failed=false;stop();trigger.hidden=true;trigger.innerHTML='<span>▷ 點擊人物・喚醒神祇</span>';await gallerySettingsReady;const r=await findMotion(k);if(id!==checkId||key()!==k)return;source=r.path;failed=r.state==='unknown';available=r.state==='missing'?[]:[k];trigger.hidden=!available.length;if(failed)trigger.innerHTML='<span>重新載入</span>';}trigger.onclick=async()=>{if(running)return;const id=++token;try{if(failed){const r=await findMotion(key(),true);if(id!==token)return;if(r.state!=='ready')throw Error('素材讀取失敗');source=r.path;failed=false;}trigger.innerHTML='<span>▷ 點擊人物・喚醒神祇</span>';setup();v.src=GreekAssets.url(source);v.muted=false;await v.play();if(id!==token)return;running=true;trigger.hidden=true;mb.hidden=false;if(!preview){previousFocus=trigger;loadView();overlay.hidden=false;viewport.inert=true;document.body.classList.add('performance-open');close.focus();}draw()}catch(e){if(id===token){stop();failed=true;trigger.innerHTML='<span>重新載入</span>';notice('影片暫時無法播放')}}};v.addEventListener('ended',stop);v.addEventListener('error',()=>{if(running){stop();failed=true;trigger.innerHTML='<span>重新載入</span>';notice('影片載入失敗')}});let down;trigger.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);trigger.addEventListener('click',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])>20){e.stopImmediatePropagation();e.preventDefault()}},true);new MutationObserver(update).observe($('god-name'),{childList:true});$('introReplay').addEventListener('click',stop);document.addEventListener('gallery-ar-open',stop);let guideState=null;document.addEventListener('gallery-guide-start',()=>{guideState={token,resume:!v.paused&&!v.ended};v.pause()});document.addEventListener('gallery-guide-end',()=>{const saved=guideState;guideState=null;if(saved?.resume&&saved.token===token&&running&&!v.ended)v.play().catch(()=>{})});v.addEventListener('play',()=>{if(guideState)v.pause()});window.addEventListener('message',e=>{if(preview&&e.origin===location.origin&&e.source===parent&&e.data?.type==='motion-settings'){settings=e.data.settings;previewDevice=['desktop','mobile'].includes(e.data.device)?e.data.device:null;}});update();
 if(new URLSearchParams(location.search).has('motionPreview')&&parent!==window){screen.hidden=true;intro.pause();window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='motion-select')select(e.data.index)});}
 })();
