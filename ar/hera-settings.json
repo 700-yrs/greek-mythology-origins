@@ -10,7 +10,7 @@
   "loop": true,
   "safeMin": 0.75,
   "safeMax": 1,
-  "keyColor": "#FD00FC",
+  "keyColor": "#FF00FE",
   "algorithm": "effects",
   "tolerance": 0.13,
   "feather": 0.08,
